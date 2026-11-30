@@ -309,12 +309,15 @@ function drawInvitation(){
   const bounds=canvas.getBoundingClientRect();
   const letterTop=document.querySelector('.invitation').getBoundingClientRect().top;
   const sky=(letterTop-bounds.top)*H/Math.max(1,bounds.height);
+  $("tapMaruay").style.height=Math.max(0,letterTop-bounds.top-4)+"px";
   const scale=Math.min(1.15,Math.max(0,(sky-16)/92));
   g.save();
   g.translate(W-66,sky/2-14*scale+Math.sin(Date.now()/420)*2);
   g.scale(scale,scale);
-  line(-1,19,-8,39,'#ffdb9f',2);
-  crown(-8,46,-.14,.72);
+  if($('flyingCrown').hidden){
+    line(-1,19,-8,39,'#ffdb9f',2);
+    crown(-8,46,-.14,.72);
+  }
   g.save();g.translate(-X,-y);bird();g.restore();
   g.restore();
 }
@@ -433,3 +436,25 @@ function fallbackDownload(link){
   a.href=link.href;a.download=link.download;document.body.append(a);a.click();a.remove();
   $('photoHint').textContent='Check Downloads for '+link.download+'.';
 }
+
+$('tapMaruay').onclick=()=>{
+  const sprite=$('flyingCrown');
+  const intro=$('intro').getBoundingClientRect();
+  const cameo=document.querySelector('.cameo').getBoundingClientRect();
+  const board=canvas.getBoundingClientRect();
+  const sky=document.querySelector('.invitation').getBoundingClientRect().top-board.top;
+  const scale=Math.min(1.15,Math.max(0,(sky*H/board.height-16)/92));
+  const startX=board.left+(W-66-8*scale)*board.width/W;
+  const startY=board.top+sky/2+32*scale*board.height/H;
+  const endX=cameo.left+cameo.width/2;
+  const endY=cameo.top+4;
+  sprite.hidden=false;
+  sprite.style.left=(endX-intro.left)+'px';
+  sprite.style.top=(endY-intro.top)+'px';
+  sprite.getAnimations().forEach(anim=>anim.cancel());
+  const dx=startX-endX,dy=startY-endY;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    sprite.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate(-14deg)'},{transform:'translate(-50%,-50%) rotate(6deg)'}],{duration:650,easing:'cubic-bezier(.45,.01,.8,1)'});
+  }
+  $('tapMaruay').textContent='Drop again ↻';
+};

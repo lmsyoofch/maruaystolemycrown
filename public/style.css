@@ -41,3 +41,7 @@ body{min-height:100vh;min-height:100dvh}
 #gate{z-index:1}
 
 .board:has(#intro:not([hidden])){display:grid;max-height:none}.board:has(#intro:not([hidden])) canvas{position:absolute;inset:0;width:100%;height:100%}.board #intro:not([hidden]){position:relative;inset:auto;min-height:min(52svh,480px);padding-top:96px}
+
+#intro #tapMaruay{position:absolute;inset:0 0 auto;width:100%;height:88px;z-index:1;display:flex;align-items:center;padding-left:6%;border:0;background:transparent;color:#fff1cf;font-size:15px;text-align:left}
+#intro #tapMaruay:focus-visible{outline:2px solid gold;outline-offset:-4px}
+#intro #flyingCrown{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-50%) rotate(6deg);font:30px/1 system-ui}
