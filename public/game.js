@@ -306,8 +306,17 @@ function drawInvitation(){
   wash.addColorStop(0,'#442e44');wash.addColorStop(.62,'#965269');wash.addColorStop(1,'#d98c87');
   g.fillStyle=wash;g.fillRect(0,0,W,H);
   for(let i=0;i<55;i++)ellipse((i*137)%W,(i*73)%H,1.6,2.8,i%2?'#f5cfa2':'#edb2bb',i);
-  g.save();g.translate(248,-60+Math.sin(Date.now()/420)*3);g.rotate(.15);g.scale(1.15,1.15);bird();g.restore();
-  line(403,175,392,197,'#ffdb9f',2);crown(392,204,-.14,.77);
+  const bounds=canvas.getBoundingClientRect();
+  const letterTop=document.querySelector('.invitation').getBoundingClientRect().top;
+  const sky=(letterTop-bounds.top)*H/Math.max(1,bounds.height);
+  const scale=Math.min(1.15,Math.max(0,(sky-16)/92));
+  g.save();
+  g.translate(W-66,sky/2-14*scale+Math.sin(Date.now()/420)*2);
+  g.scale(scale,scale);
+  line(-1,19,-8,39,'#ffdb9f',2);
+  crown(-8,46,-.14,.72);
+  g.save();g.translate(-X,-y);bird();g.restore();
+  g.restore();
 }
 async function chooseFace(e){
   const input=e.target,f=input.files[0];if(!f)return;

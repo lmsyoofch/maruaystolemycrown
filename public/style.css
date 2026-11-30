@@ -39,3 +39,5 @@ body{min-height:100vh;min-height:100dvh}
  #tip{margin:2px 0}
 }
 #gate{z-index:1}
+
+.board:has(#intro:not([hidden])){display:grid;max-height:none}.board:has(#intro:not([hidden])) canvas{position:absolute;inset:0;width:100%;height:100%}.board #intro:not([hidden]){position:relative;inset:auto;min-height:min(52svh,480px);padding-top:96px}
