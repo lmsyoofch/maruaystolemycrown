@@ -1,0 +1,8 @@
+#ranks[open]{max-height:none;overflow:visible}
+#ranks caption{text-align:left;font-size:13px;padding-bottom:4px}
+.game-tools #ranks table{margin:0 10px;width:calc(100% - 20px)}
+#ranks th,#ranks td{padding:4px 2px;line-height:1.2}
+.game-tools #ranks #rankNote{margin:6px 10px;font-size:12px}
+#ranks .next-player{display:flex;align-items:center;gap:10px}
+#ranks .next-player label{padding:0;border:0;color:inherit;white-space:nowrap;font-size:14px}
+#ranks .next-player #alias{width:100%;min-width:0;font-size:16px;padding:5px 8px}

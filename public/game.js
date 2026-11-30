@@ -47,35 +47,60 @@ let playerName='Maruay', board=[];
 function loadBoard(){
   try {
     const stored=JSON.parse(localStorage.getItem(boardKey)||'[]');
-    if(Array.isArray(stored)) board=stored.filter(r=>r && typeof r.player==='string' && Number.isFinite(r.score)).slice(0,10);
+    if(Array.isArray(stored)) board=stored.filter(r=>r && typeof r.player==='string' && Number.isFinite(r.score)).slice(0,20);
   } catch {}
 }
-function displayBoard(){
+function displayBoard(entries){
   const rows=$('rows');
   rows.replaceChildren();
-  board.forEach((run,index)=>{
+  entries.forEach((run,index)=>{
     const row=document.createElement('tr');
     for(const value of [index+1,run.player,run.score,run.cannons+'/'+(run.total||6),run.finish]){
       const cell=document.createElement('td');cell.textContent=value;row.append(cell);
     }
     rows.append(row);
   });
-  rows.parentElement.hidden=!board.length;
+  rows.parentElement.hidden=!entries.length;
 }
 function recordRun(finish){
   loadBoard();
   const entry={player:playerName,score:points,cannons:pops,total:totalTargets,finish};
   board.push(entry);
   board.sort((a,b)=>b.score-a.score);
-  const rank=board.indexOf(entry)+1;
-  board=board.slice(0,10);
-  let note=rank<=10?'This run placed #'+rank+'.':'This run finished outside the top ten.';
-  try {localStorage.setItem(boardKey,JSON.stringify(board))} catch {note+=' Scores last for this session.'}
-  $('rankNote').textContent=note;
-  displayBoard();
+  board=board.slice(0,20);
+  try {localStorage.setItem(boardKey,JSON.stringify(board))} catch {}
+  syncScores({...entry,id:crypto.randomUUID()});
 }
-loadBoard();displayBoard();
-$('rankNote').textContent=board.length?'Highest score wins. Earlier runs win ties.':'Finish a run to post the first score.';
+let refreshNumber=0;
+let pending=0;
+let failedPost=false;
+async function syncScores(entry){
+  if(!entry && pending)return;
+  const request=++refreshNumber;
+  if(entry)pending++;
+  try{
+    const response=await fetch('/api/leaderboard',entry?{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)
+    }:{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(entry)failedPost=false;
+    if(request!==refreshNumber)return;
+    $('ranks').querySelector('caption').textContent='Worldwide Top 20';
+    displayBoard(data.runs);
+    $('rankNote').textContent=failedPost?'Your last score could not be posted.':data.runs.length?'Highest score first.':'Be the first to finish a run!';
+  }catch{
+    if(entry)failedPost=true;
+    if(request!==refreshNumber)return;
+    displayBoard(board);
+    $('ranks').querySelector('caption').textContent='Scores on this device';
+    $('rankNote').textContent='Worldwide scores unavailable. Showing this device’s results.';
+  }finally{if(entry)pending--;}
+}
+loadBoard();
+$('rankNote').textContent='Loading worldwide scores…';
+syncScores();
+$('ranks').addEventListener('toggle',()=>{if($('ranks').open)syncScores()});
 function saveBest(){
   best=Math.max(best,points);
   try {localStorage.setItem('maruay-best-v1',String(best))} catch {}
