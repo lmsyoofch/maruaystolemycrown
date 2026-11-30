@@ -1,8 +1,78 @@
-#ranks[open]{max-height:none;overflow:visible}
-#ranks caption{text-align:left;font-size:13px;padding-bottom:4px}
-.game-tools #ranks table{margin:0 10px;width:calc(100% - 20px)}
-#ranks th,#ranks td{padding:4px 2px;line-height:1.2}
-.game-tools #ranks #rankNote{margin:6px 10px;font-size:12px}
-#ranks .next-player{display:flex;align-items:center;gap:10px}
-#ranks .next-player label{padding:0;border:0;color:inherit;white-space:nowrap;font-size:14px}
-#ranks .next-player #alias{width:100%;min-width:0;font-size:16px;padding:5px 8px}
+/* Mobile score panel for Maruay Stole My Crown! */
+.game-tools #ranks {
+  min-width: 0;
+  background: #17373b;
+  color: #fff3d7;
+  border: 1px solid #597370;
+  border-radius: 12px;
+}
+.game-tools #ranks[open] {
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 9px;
+}
+.game-tools #ranks summary {
+  padding: 10px 12px;
+  color: #ffda91;
+}
+#ranks table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.game-tools #ranks table {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  font-size: 13px;
+}
+#ranks caption {
+  text-align: left;
+  color: #f8dbac;
+  padding-bottom: 5px;
+  font-size: 13px;
+}
+#ranks th, #ranks td {
+  border-bottom: 1px solid #38575a;
+  padding: 5px 3px;
+  line-height: 1.2;
+}
+#ranks th {color: #bfd1cc;font-weight: 500}
+#ranks td:nth-child(3) {color: #ffdb92;font-weight: 750}
+.game-tools #ranks #rankNote {
+  color: #d0dfda;
+  margin: 0 12px 8px;
+  font-size: 13px;
+}
+#ranks table:not([hidden]) + #rankNote {padding-top: 6px}
+.game-tools #ranks .next-player {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #38575a;
+  margin: 0 12px;
+  padding-top: 8px;
+}
+#ranks .next-player label {
+  color: #d4e1dc;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  font: 500 14px/1.25 system-ui;
+}
+.game-tools #ranks .next-player #alias {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  background: #102a2f;
+  color: #fff3d7;
+  border: 1px solid #678481;
+  border-radius: 7px;
+  font: 16px/1.25 system-ui;
+}
+#ranks #alias::placeholder {color: #adc2bd}
+#ranks #alias:focus-visible {outline: 2px solid #ffda91}
+@media (max-width: 330px) {
+  .game-tools #ranks .next-player {grid-template-columns: 1fr;gap: 4px}
+}

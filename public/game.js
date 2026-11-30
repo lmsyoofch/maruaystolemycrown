@@ -136,6 +136,8 @@ function line(x,y,u,v,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(
 function crown(x,z,tilt=0,scale=1){g.save();g.translate(x,z);g.rotate(tilt);g.scale(scale,scale);poly([[-22,-12],[-10,-5],[0,-19],[10,-5],[22,-12],[16,10],[-16,10]],'#ffc951');g.fillStyle='#be712b';g.fillRect(-17,6,34,5);ellipse(0,0,4,5,'#d54954');for(const a of [-21,0,21])ellipse(a,a===0?-19:-12,2.4,2.4,'#ffefa8');g.restore()}
 function bird(){g.save();g.translate(X,y);g.rotate(clamp(vy/850,-.32,.34));poly([[-17,5],[-49,21],[-25,1],[-52,8],[-16,-7]],'#802f42');ellipse(0,0,26,17,'#70c983');ellipse(16,-10,14,14,'#a2dd83');ellipse(22,-12,5,5,'#fcf1ce');ellipse(23,-12,2,2,'#182b30');poly([[27,-12],[38,-7],[29,0]],'#e0ac59');ellipse(-8,held?-11:0,18,7,'#359482',Math.sin(t*(held?21:7))*.55+.18);line(-4,13,-1,20,'#d9af76',3);g.restore()}
 const lightFace=new Image(), confettiFace=new Image();
+const cryingFace=new Image();
+cryingFace.src='crying-reaction.jpg';
 lightFace.src='light-reaction.jpg';
 confettiFace.src='confetti-reaction.jpg';
 function activeFace(){
@@ -252,7 +254,7 @@ if(level===4){
   return;
 }
 if(level===1)ellipse(382,113,32,32,'#f6e2b0');if(level===2){for(let i=0;i<9;i++)poly([[i*60,88],[i*60+17,110],[i*60+33,88]],i%2?'#ffbc86':'#e78fa6')}for(let i=0;i<13;i++){let x=(i*79-travel*.18)%550;if(x<0)x+=550;ellipse(x,50+((i*47)%140),2,2,'#ffe6a4')}for(let i=0;i<7;i++){let x=(i*133-travel*.33)%800;if(x<0)x+=800;poly([[x-120,395],[x-35,246+(i%3)*24],[x+50,395]],'#345a62')}g.fillStyle='#924f58';g.fillRect(0,454,W,76);for(let i=0;i<9;i++)line((i*88-travel*.6%88)-82,530,i*88-travel*.6%88,454,'#c78073',2);line(0,455,W,455,'#edc48b',5)}
-function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,424,474);g.fillStyle='#754b63';g.fillRect(42,42,396,326);for(let i=0;i<44;i++)ellipse(50+(i*73)%375,60+(i*59)%280,3,5,['#e8b36b','#d890a1','#9fcab4'][i%3],i);portrait(240,222,86,mode==='lost'&&lives===0?lightFace:null);if(mode==='lost'&&lives===0)text('😱',314,285,44,'#fff','center');if(lastBonus>0)crown(240+landingOffset,153,landingTilt,1.8);text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,470,15,'#67464a','center');}
+function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,424,474);g.fillStyle='#754b63';g.fillRect(42,42,396,326);for(let i=0;i<44;i++)ellipse(50+(i*73)%375,60+(i*59)%280,3,5,['#e8b36b','#d890a1','#9fcab4'][i%3],i);portrait(240,222,86,mode==='lost'||(mode==='photo'&&lastBonus===0)?cryingFace:null);if(lastBonus>0)crown(240+landingOffset,153,landingTilt,1.8);text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,470,15,'#67464a','center');}
 function showFinalPhoto(){
   $('snap').textContent='📸 Open final portrait';
   drawResultCard();
