@@ -1,0 +1,405 @@
+const $=id=>document.getElementById(id),canvas=$('stage'),g=canvas.getContext('2d');
+const W=480,H=530,X=164,face=new Image();face.src='default-face.png';
+const renderScale=2;
+canvas.width=W*renderScale;canvas.height=H*renderScale;
+g.scale(renderScale,renderScale);
+g.imageSmoothingQuality='high';
+let custom=null,mode='intro',t=0,travel=0,y=170,vy=0,held=false,angle=0,spin=0,bumps=0,pops=0,particles=[],flash=0,subtitle='',notice=0,last=0,objs=[],dropX,dropY,dropVX,dropVY,headX=155,result='',landingOffset=0,landingTilt=0;
+const levels=[
+  {name:'Crown Runway',target:'cannons',goal:2,time:30,speed:145,sky:['#392037','#985368','#efc191'],hint:'Fly below the lamps. Swing the crown into the pink cannons.'},
+  {name:'Mae Kru’s Moon Garden',target:'lotuses',goal:3,time:35,speed:156,sky:['#13233d','#23535c','#93b59a'],hint:'The lanterns bob up and down. Brush the glowing lotuses with the crown.'},
+  {name:'Birthday Balloon Bash',target:'gifts',goal:4,time:40,speed:172,sky:['#392850','#a05988','#f9bb8c'],hint:'Balloons rise from below. Fly over them and dip the crown into the gifts.'},
+  {name:'Bint’s Pharmacy Shift',target:'mortar bowls',goal:4,time:40,speed:178,sky:['#194849','#5c9b8e','#d9dbaf'],hint:'Gather the mortar bowls. Steer around the bouncing delivery crates.'},
+  {name:'Orbit of the Crown',target:'stars',goal:5,time:45,speed:180,sky:['#080d26','#171f42','#343758'],hint:'Gravity is lighter here. Dodge the asteroids and catch gold stars.'}
+];
+const totalTargets=8*levels.length;
+let level=0, levelHits=0, lives=3, routeEnd=4350, speed=145, goal=2;
+const stage=()=>levels[level];
+function showLife(){
+  $('life').textContent='Lives '+'♥'.repeat(lives)+'♡'.repeat(3-lives)+' '+lives+'/3';
+  $('life').style.color=lives<=1?'#ff9eaa':'#ffccd4';
+}
+let reactionEmoji="", reactionUntil=0;
+function setupLevel(){
+  reactionUntil=0;
+  const set=stage();speed=set.speed;goal=set.goal;routeEnd=set.time*speed;
+  travel=levelHits=streak=vy=spin=angle=0; y=170;held=false;mode='chase';particles=[];
+  objs=Array.from({length:16},(_,i)=>{
+    const target=i%2===1;
+    const base=target?[350,235,315,208,360,270,220,320][Math.floor(i/2)]+Math.random()*10:level===2?200+Math.random()*85:130+Math.random()*105;
+    return {x:510+i*(routeEnd-550)/16,z:base,base,phase:Math.random()*6.28,type:target?'cannon':'light',hit:false};
+  });
+  $('levelName').textContent=(level+1)+'/'+levels.length+' · '+set.name;$('gate').hidden=true;
+  $('tip').textContent=set.hint+' Collect '+goal+' of 8 '+set.target+'.';showLife();
+}
+function advance(){
+  points+=250;level++;
+  mode='gate';held=false;$('gate').hidden=false;
+  $('nextName').textContent='Next: '+stage().name;
+  $('brief').textContent='+250 points for clearing the level. '+stage().hint+' Collect '+stage().goal+' of 8 '+stage().target+'.';
+}
+$('nextLevel').onclick=setupLevel;
+$('guide').ontoggle=$('ranks').ontoggle=()=>{held=false;};
+let points=0, streak=0, aimTime=0, best=0, lastBonus=0;
+try {best=Number(localStorage.getItem('maruay-best-v1'))||0} catch {}
+const boardKey='maruay-top-ten-v1';
+let playerName='Maruay', board=[];
+function loadBoard(){
+  try {
+    const stored=JSON.parse(localStorage.getItem(boardKey)||'[]');
+    if(Array.isArray(stored)) board=stored.filter(r=>r && typeof r.player==='string' && Number.isFinite(r.score)).slice(0,10);
+  } catch {}
+}
+function displayBoard(){
+  const rows=$('rows');
+  rows.replaceChildren();
+  board.forEach((run,index)=>{
+    const row=document.createElement('tr');
+    for(const value of [index+1,run.player,run.score,run.cannons+'/'+(run.total||6),run.finish]){
+      const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+    }
+    rows.append(row);
+  });
+  rows.parentElement.hidden=!board.length;
+}
+function recordRun(finish){
+  loadBoard();
+  const entry={player:playerName,score:points,cannons:pops,total:totalTargets,finish};
+  board.push(entry);
+  board.sort((a,b)=>b.score-a.score);
+  const rank=board.indexOf(entry)+1;
+  board=board.slice(0,10);
+  let note=rank<=10?'This run placed #'+rank+'.':'This run finished outside the top ten.';
+  try {localStorage.setItem(boardKey,JSON.stringify(board))} catch {note+=' Scores last for this session.'}
+  $('rankNote').textContent=note;
+  displayBoard();
+}
+loadBoard();displayBoard();
+$('rankNote').textContent=board.length?'Highest score wins. Earlier runs win ties.':'Finish a run to post the first score.';
+function saveBest(){
+  best=Math.max(best,points);
+  try {localStorage.setItem('maruay-best-v1',String(best))} catch {}
+}
+function lose(reason,hint){
+  mode='lost'; held=false; saveBest();recordRun('L'+(level+1)+' · '+reason);
+  $('reason').textContent=reason;
+  $('recap').textContent=points+' points · '+pops+'/'+totalTargets+' targets · Best '+best;
+  $('loss').hidden=false; $('cast').hidden=false; $('drop').hidden=true;
+  $('tip').textContent=hint;
+  lastBonus=0;result=reason;showFinalPhoto();
+}
+function hitLamp(){
+  reactionEmoji='😱';reactionUntil=t+1.5;
+  bumps++; lives--;showLife();streak=0; vy=210; spin+=2;
+  if(lives===0) lose('Out of hearts!',stage().hint);
+  else event('−1 LIFE   ·   '+lives+' left   ·   Combo lost');
+}
+function hitCannon(x,z){
+  reactionEmoji='🥳';reactionUntil=t+1.5;
+  pops++;levelHits++;streak++;
+  const reward=100*streak;
+  points+=reward; burst(x,z);
+  if(streak%3===0 && lives<3){lives++;showLife();event('♥ Heart restored!  +'+reward)}
+  else if(streak%3===0){points+=150;event('Full hearts bonus!  +'+(reward+150))}
+  else event('Combo ×'+streak+'   +'+reward+(levelHits===goal?' · Goal met!':''));
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function text(s,x,y,size,col='#fff2cd',align='left'){g.fillStyle=col;g.font='bold '+size+'px system-ui';g.textAlign=align;g.fillText(s,x,y)}
+function ellipse(x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,Math.PI*2);g.fill()}
+function poly(points,c){g.fillStyle=c;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+function line(x,y,u,v,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+function crown(x,z,tilt=0,scale=1){g.save();g.translate(x,z);g.rotate(tilt);g.scale(scale,scale);poly([[-22,-12],[-10,-5],[0,-19],[10,-5],[22,-12],[16,10],[-16,10]],'#ffc951');g.fillStyle='#be712b';g.fillRect(-17,6,34,5);ellipse(0,0,4,5,'#d54954');for(const a of [-21,0,21])ellipse(a,a===0?-19:-12,2.4,2.4,'#ffefa8');g.restore()}
+function bird(){g.save();g.translate(X,y);g.rotate(clamp(vy/850,-.32,.34));poly([[-17,5],[-49,21],[-25,1],[-52,8],[-16,-7]],'#802f42');ellipse(0,0,26,17,'#70c983');ellipse(16,-10,14,14,'#a2dd83');ellipse(22,-12,5,5,'#fcf1ce');ellipse(23,-12,2,2,'#182b30');poly([[27,-12],[38,-7],[29,0]],'#e0ac59');ellipse(-8,held?-11:0,18,7,'#359482',Math.sin(t*(held?21:7))*.55+.18);line(-4,13,-1,20,'#d9af76',3);g.restore()}
+const lightFace=new Image(), confettiFace=new Image();
+lightFace.src='light-reaction.jpg';
+confettiFace.src='confetti-reaction.jpg';
+function activeFace(){
+  if(t>=reactionUntil)return null;
+  return reactionEmoji==='😱'?lightFace:confettiFace;
+}
+// Square crops in source pixels keep the eyes and mouth visible at game size.
+const memeCrops=new Map([
+  [face,[22,18,428]],
+  [lightFace,[195,20,940]],
+  [confettiFace,[56,0,248]]
+]);
+function portrait(x,z,r,reaction=null){
+  const img=reaction?.naturalWidth?reaction:custom||face;
+  g.save();g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.clip();
+  g.fillStyle='#be806e';g.fillRect(x-r,z-r,r*2,r*2);
+  if(img.complete&&img.naturalWidth){
+    const side=Math.min(img.naturalWidth,img.naturalHeight);
+    const [left,top,size]=memeCrops.get(img)||[(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side];
+    g.drawImage(img,left,top,size,size,x-r,z-r,r*2,r*2);
+    if(img===lightFace){
+      g.fillStyle='rgba(48,25,18,0.10)';
+      g.fillRect(x-r,z-r,r*2,r*2);
+    }
+  }
+  g.restore();
+}
+function bint(x,z){
+  const reaction=activeFace();
+  g.save();g.translate(x,z);
+  const skin='#dfad94';
+  // Heels peek out below the scalloped hem.
+  ellipse(-9,78,5,2.5,'#704454');ellipse(11,78,5,2.5,'#704454');
+  g.lineCap='round';g.lineJoin='round';
+  line(-15,34,-21,48,skin,6);line(-21,48,-15,57,skin,5);
+  ellipse(-15,57,3,4,skin,-.4);
+  if(reaction===confettiFace && confettiFace.naturalWidth){
+    // Join the bent arm to the hand already visible at the portrait edge.
+    line(15,34,23,43,skin,6);line(23,43,17,24,skin,5);
+  }else{
+    g.save();g.translate(15,34);g.rotate(.08*Math.sin(t*5));
+    line(0,0,10,8,skin,6);line(10,8,18,-4,skin,5);
+    ellipse(19,-6,3.4,5,skin,.4);g.restore();
+  }
+  g.fillStyle=skin;g.fillRect(-5,24,10,11);
+  const silk=g.createLinearGradient(-20,0,22,0);
+  silk.addColorStop(0,'#ad566d');silk.addColorStop(.46,'#f3b6bc');silk.addColorStop(1,'#c7738a');
+  g.fillStyle=silk;g.beginPath();g.moveTo(-16,32);
+  g.quadraticCurveTo(-10,29,-6,31);g.quadraticCurveTo(0,39,7,31);
+  g.quadraticCurveTo(12,29,16,32);g.bezierCurveTo(18,41,9,45,10,50);
+  g.bezierCurveTo(12,59,20,67,23,74);g.quadraticCurveTo(10,80,1,76);
+  g.quadraticCurveTo(-14,81,-25,74);g.bezierCurveTo(-16,65,-10,56,-10,50);
+  g.bezierCurveTo(-9,45,-18,40,-16,32);g.closePath();g.fill();
+  poly([[10,31],[15,32],[-9,51],[-11,47]],'#ffe2a3');
+  ellipse(-9,50,2.4,2.4,'#cb9148');
+  g.strokeStyle='#ae5c76';g.lineWidth=1.2;g.beginPath();g.moveTo(-5,54);
+  g.quadraticCurveTo(-7,65,-15,74);g.moveTo(5,56);g.quadraticCurveTo(7,66,13,73);g.stroke();
+  g.restore();portrait(x,z,31,reaction);
+}
+function crownPos(){return {x:X+54*Math.sin(angle),z:y+18+54*Math.cos(angle)}}
+function burst(x,z){for(let i=0;i<52;i++)particles.push({x,z,vx:(Math.random()-.5)*300,vy:-50-Math.random()*205,c:['#ffd46b','#ff8caa','#68cbb6'][i%3],life:1+Math.random()})}
+function event(s){subtitle=s;notice=1.6;flash=.12}
+function reset(){mode='chase';piano.currentTime=0;startSoundtrack();$('snap').textContent='📸 Game photo';playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=0;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
+function releaseCrown(){if(mode!=='aim'||$('guide').open||$('ranks').open)return;const p=crownPos();dropX=p.x;dropY=p.z;dropVX=54*Math.cos(angle)*spin;dropVY=Math.max(20,vy*.35);mode='drop';held=false;$('drop').hidden=true;$('tip').textContent='Camera ready…'}
+function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='photo';held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+' · Best '+best;$('again').hidden=$('cast').hidden=false;showFinalPhoto();}
+function update(dt){if($('album').open||$('snap').disabled||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim','drop'].includes(mode))return;t+=dt;flash-=dt;notice-=dt;
+vy=clamp(vy+(held?-490:380)*(level===4?.65:1)*dt,-220,220);y=clamp(y+vy*dt,65,318);if((y===65&&vy<0)||(y===318&&vy>0))vy=0;
+spin+=(-8*angle-1.1*spin+(held?2:-2)+Math.sin(t*4)*1.7)*dt;angle=clamp(angle+spin*dt,-1,1);
+if(mode==='chase'){
+  const before=travel;
+  travel+=speed*dt;
+  if(before<routeEnd-speed*3 && travel>=routeEnd-speed*3 && levelHits>=goal)event(level===levels.length-1?'3 SECONDS TO THE CROWN DROP':'Next level in 3 seconds!');
+  const p=crownPos();
+  for(const o of objs){
+    const x=o.x-travel;
+    if(o.hit)continue;
+    if(level>0 && o.type==='light')o.z=o.base+Math.sin(t*(level===2?2:1.5)+o.phase)*(level===2?48:36);
+    if(o.type==='light'&&Math.abs(x-X)<35&&(level>=2?Math.abs(y-o.z)<34:y<o.z+20)){
+      o.hit=true;hitLamp();if(mode==='lost')return;
+    }
+    if(o.type==='cannon'){
+      if(Math.hypot(x-p.x,o.z-p.z)<42){o.hit=true;hitCannon(x,o.z)}
+      else if(x<X-100){o.hit=true;streak=0}
+    }
+  }
+  if(travel>=routeEnd){
+    if(levelHits<goal){lose('Target missed!', 'You collected '+levelHits+' of the '+goal+' required '+stage().target+'. '+stage().hint);return}
+    if(level<levels.length-1){advance();return}
+    points+=250;mode='aim';$('drop').hidden=false;
+    $('tip').textContent='Drop now! Tap Drop the crown or press Enter before the 6 seconds run out.';
+    event('STAGE OPEN · DROP THE CROWN');
+  }
+}
+else{headX=196+106*Math.sin(t*1.65);
+if(mode==='aim'){
+  aimTime-=dt;
+  if(aimTime<=0){lose('Missed the curtain call!', 'You unlocked the stage. Next time, release the crown within the six-second window.');return}
+}
+if(mode==='drop'){dropVY+=560*dt;dropY+=dropVY*dt;dropX+=dropVX*dt;if(dropY>=396){finish();return}}}
+for(const p of particles){p.x+=p.vx*dt;p.z+=p.vy*dt;p.vy+=260*dt;p.life-=dt}particles=particles.filter(p=>p.life>0)}
+
+function background(){const grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,stage().sky[0]);grad.addColorStop(.65,stage().sky[1]);grad.addColorStop(1,stage().sky[2]);g.fillStyle=grad;g.fillRect(0,0,W,H);
+if(level===3){
+  for(let row=0;row<2;row++)for(let i=0;i<12;i++){
+    const x=i*50-travel*.18%50,z=122+row*230;
+    g.fillStyle='#549188';g.fillRect(x,z,16,26);g.fillRect(x+4,z-6,8,6);
+    line(x-5,z+28,x+46,z+28,'#376e6b',5);
+  }
+  return;
+}
+if(level===4){
+  for(let i=0;i<65;i++)ellipse((i*97+480-travel*.16%480)%480,64+i*63%445,1.6,1.6,'#d7e7fa');
+  ellipse(376,126,44,42,'#ad788d');ellipse(376,126,67,6,'#e6b28c',-.3);
+  return;
+}
+if(level===1)ellipse(382,113,32,32,'#f6e2b0');if(level===2){for(let i=0;i<9;i++)poly([[i*60,88],[i*60+17,110],[i*60+33,88]],i%2?'#ffbc86':'#e78fa6')}for(let i=0;i<13;i++){let x=(i*79-travel*.18)%550;if(x<0)x+=550;ellipse(x,50+((i*47)%140),2,2,'#ffe6a4')}for(let i=0;i<7;i++){let x=(i*133-travel*.33)%800;if(x<0)x+=800;poly([[x-120,395],[x-35,246+(i%3)*24],[x+50,395]],'#345a62')}g.fillStyle='#924f58';g.fillRect(0,454,W,76);for(let i=0;i<9;i++)line((i*88-travel*.6%88)-82,530,i*88-travel*.6%88,454,'#c78073',2);line(0,455,W,455,'#edc48b',5)}
+function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,424,474);g.fillStyle='#754b63';g.fillRect(42,42,396,326);for(let i=0;i<44;i++)ellipse(50+(i*73)%375,60+(i*59)%280,3,5,['#e8b36b','#d890a1','#9fcab4'][i%3],i);portrait(240,222,86,mode==='lost'&&lives===0?lightFace:null);if(mode==='lost'&&lives===0)text('😱',314,285,44,'#fff','center');if(lastBonus>0)crown(240+landingOffset,153,landingTilt,1.8);text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,470,15,'#67464a','center');}
+function showFinalPhoto(){
+  $('snap').textContent='📸 Open final portrait';
+  drawResultCard();
+  takePhoto();
+}
+function draw(){if(mode==='intro'){drawInvitation();return}if(mode==='photo'||mode==='lost'){drawResultCard();return}background();
+if(mode==='chase'||mode==='intro'){bint(77+Math.sin(t*4)*12,394+Math.sin(t*9)*5);for(const o of objs){let x=o.x-travel;if(x< -40||x>520)continue;if(level>=3){
+  if(o.hit)continue;
+  if(o.type==='light'){
+    if(level===3){g.fillStyle='#af7051';g.fillRect(x-16,o.z-15,32,30);line(x-14,o.z-12,x+14,o.z+12,'#f8d29c',4)}
+    else{ellipse(x,o.z,21,17,'#a597a7',o.phase);ellipse(x-6,o.z-5,5,4,'#665d75');ellipse(x+8,o.z+5,4,3,'#665d75')}
+  }else if(level===3){
+    line(x+3,o.z+4,x+16,o.z-14,'#fcdfab',7);ellipse(x,o.z+4,18,10,'#fff1d4');line(x-17,o.z,x+17,o.z,'#9bdacf',4);
+  }else{
+    const tips=Array.from({length:10},(_,i)=>{const r=i%2?8:19,a=i*Math.PI/5-Math.PI/2;return [x+r*Math.cos(a),o.z+r*Math.sin(a)]});
+    poly(tips,'#ffd570');
+  }
+  continue;
+}
+if(level===2 && o.type==='light'){line(x,o.z+16,x+3,o.z+56,'#ddd0c2',2);ellipse(x,o.z,19,25,o.hit?'#856f86':'#df5776');continue}
+if(level===1 && o.type==='light'){line(x,0,x,o.z,'#584752',2);ellipse(x,o.z,19,24,o.hit?'#986d72':'#ffbb6c');continue}
+if(level>0 && o.type==='cannon'){if(!o.hit){if(level===1){for(let n=-1;n<=1;n++)ellipse(x+n*9,o.z,8,15,'#ffc2dd',n*.7);ellipse(x,o.z+9,8,5,'#ffdf83')}else{g.fillStyle='#ffd67d';g.fillRect(x-14,o.z-13,28,27);g.fillStyle='#c74866';g.fillRect(x-3,o.z-13,6,27);g.fillRect(x-15,o.z-8,30,5)}}continue}
+if(o.type==='light'){line(x,0,x,o.z,'#181f2a',3);poly([[x-13,o.z-13],[x+12,o.z-13],[x+18,o.z+8],[x-18,o.z+8]],o.hit?'#916c67':'#293341');ellipse(x,o.z+9,16,4,'#ffdb85')}else{line(x,454,x,o.z+12,'#a58a77',4);g.save();g.translate(x,o.z);g.rotate(-.45);g.fillStyle=o.hit?'#776773':'#e7808c';g.fillRect(-10,-12,20,30);g.fillStyle='#ffe4aa';g.fillRect(-12,-13,24,6);g.restore()}}}else{bint(headX,422);line(headX-23,396,headX+23,396,'#fce5a4',3)}
+bird();const p=crownPos();if(mode==='drop')crown(dropX,dropY,angle);else{line(X,y+16,p.x,p.z-8,'#e6c693',2);crown(p.x,p.z,angle)}
+for(const p of particles)ellipse(p.x,p.z,3,5,p.c,p.life*4);
+if(mode!=='intro'){g.fillStyle='#132934ed';g.fillRect(0,0,W,60);
+const remaining=Math.max(0,Math.ceil((routeEnd-travel)/speed));
+const status=mode==='chase'?(level===levels.length-1?'Drop window':'Level end')+' in '+remaining+'s':mode==='aim'?'DROP NOW · '+Math.ceil(aimTime)+'s':'Crown away!';
+text(status,14,26,17);
+
+text(points+' pts',464,26,18,'#ffe194','right');
+text(levelHits+'/'+goal+' '+stage().target+(levelHits>=goal?' · Goal met':''),15,55,12);
+text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(subtitle.startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
+function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+$('retry').onclick=$('play').onclick=$('again').onclick=reset;$('drop').onclick=releaseCrown;
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary || !['chase','aim'].includes(mode))return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  held=true;
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(e.isPrimary)held=false;
+};
+for(const type of ['selectstart','contextmenu','dragstart']){
+  canvas.addEventListener(type,e=>e.preventDefault());
+}
+canvas.addEventListener('touchmove',e=>{
+  if(e.cancelable)e.preventDefault();
+},{passive:false});
+onkeydown=e=>{if($('album').open||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim'].includes(mode))return;if(e.code==='Space'){e.preventDefault();held=true}if(e.key==='Enter'&&mode==='aim'){e.preventDefault();releaseCrown()}};onkeyup=e=>{if(e.code==='Space')held=false};onblur=()=>held=false;
+
+function drawInvitation(){
+  const wash=g.createLinearGradient(0,0,W,H);
+  wash.addColorStop(0,'#442e44');wash.addColorStop(.62,'#965269');wash.addColorStop(1,'#d98c87');
+  g.fillStyle=wash;g.fillRect(0,0,W,H);
+  for(let i=0;i<55;i++)ellipse((i*137)%W,(i*73)%H,1.6,2.8,i%2?'#f5cfa2':'#edb2bb',i);
+  g.save();g.translate(248,-60+Math.sin(Date.now()/420)*3);g.rotate(.15);g.scale(1.15,1.15);bird();g.restore();
+  line(403,175,392,197,'#ffdb9f',2);crown(392,204,-.14,.77);
+}
+async function chooseFace(e){
+  const input=e.target,f=input.files[0];if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();img.src=url;
+  try{
+    await img.decode();custom=img;
+    if(mode==='photo'||mode==='lost')drawResultCard();
+    $('tip').textContent='Face ready. Tap Take a game photo to see your picture.';
+  }catch{$('tip').textContent='This photo could not be opened. Choose a JPG or PNG.'}
+  finally{URL.revokeObjectURL(url);input.value=''}
+}
+$('file').onchange=chooseFace;
+let photoFile=null,photoURL='';
+function homePostcard(){
+  const sheet=document.createElement('canvas');sheet.width=W*renderScale;sheet.height=H*renderScale;
+  const ctx=sheet.getContext('2d');ctx.scale(renderScale,renderScale);ctx.imageSmoothingQuality='high';
+  ctx.fillStyle='#fff1d9';ctx.fillRect(0,0,W,H);
+  ctx.drawImage(canvas,16,16,448,347);
+  const img=custom||face;
+  if(img.naturalWidth){
+    const side=Math.min(img.naturalWidth,img.naturalHeight);
+    ctx.save();ctx.beginPath();ctx.arc(211,198,90,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,121,108,180,180);ctx.restore();
+  }
+  ctx.fillStyle='#613648';ctx.textAlign='center';ctx.font='italic bold 37px Georgia';ctx.fillText('Happy 33rd, Bint!',240,420);
+  ctx.font='18px Georgia';ctx.fillText('With love (and your crown), Maruay',240,460);return sheet;
+}
+async function takePhoto(){
+  if($('booth').open||$('snap').disabled)return;
+  held=false;$('snap').disabled=true;
+  try{
+    const final=mode==='lost'||mode==='photo';
+    if((mode==='intro'||final)&&!custom)await face.decode();
+    if(final)drawResultCard();
+    $('photoTitle').textContent=final?(lastBonus?'Bint’s crowned portrait':'Bint’s crownless portrait'):'Birthday photo';
+    const shot=mode==='intro'?homePostcard():canvas;
+    const blob=await new Promise((resolve,reject)=>shot.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
+    const photo={title:$('photoTitle').textContent, created:Date.now(), blob};
+    await displayPhoto(photo);
+
+  }catch{$('tip').textContent='The photo could not be created. Tap Take a game photo to try again.'}
+  finally{$('snap').disabled=false}
+}
+async function displayPhoto(photo){
+  const filename='Maruay-'+new Date(photo.created).toISOString().replace(/[:.]/g,'-')+'.png';
+  const reader=new FileReader();
+  const imageSource=await new Promise((resolve,reject)=>{
+    reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(photo.blob);
+  });
+  if(photoURL)URL.revokeObjectURL(photoURL);
+  photoURL=URL.createObjectURL(photo.blob);
+  photoFile=typeof File==='function'?new File([photo.blob],filename,{type:'image/png'}):null;
+  $('photoTitle').textContent=photo.title;
+  $('print').src=imageSource;
+  $('download').href=photoURL;$('download').download=filename;
+  $('photoHint').textContent='';
+  if(!$('booth').open)$('booth').showModal();
+}
+$('snap').onclick=takePhoto;
+$('closePhoto').onclick=()=>$('booth').close();
+
+const piano=$('piano'), musicButton=$('music');
+let musicEnabled=true;
+try{musicEnabled=localStorage.getItem('maruay-music')!=='off'}catch{}
+piano.volume=.45;
+function showMusicState(){
+  musicButton.textContent=musicEnabled?'♫ Music on':'♫ Music off';
+  musicButton.setAttribute('aria-pressed',String(musicEnabled));
+}
+function startSoundtrack(){
+  if(mode==='intro'||!musicEnabled||!piano.paused)return;
+  piano.play().catch(()=>{
+    if(musicEnabled&&piano.paused&&!document.hidden){
+      musicButton.textContent='♫ Play music';
+      musicButton.setAttribute('aria-pressed','false');
+    }
+  });
+}
+musicButton.onclick=()=>{
+  musicEnabled=musicButton.getAttribute('aria-pressed')!=='true';
+  try{localStorage.setItem('maruay-music',musicEnabled?'on':'off')}catch{}
+  showMusicState();
+  if(musicEnabled)startSoundtrack();else piano.pause();
+};
+showMusicState();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)piano.pause();
+  else if(mode!=='intro')startSoundtrack();
+});
+
+$('download').onclick=async e=>{
+  const link=e.currentTarget;
+  if(typeof window.showSaveFilePicker==='function' && photoFile){
+    e.preventDefault();
+    try{
+      const handle=await window.showSaveFilePicker({suggestedName:link.download,types:[{description:'PNG picture',accept:{'image/png':['.png']}}]});
+      const writer=await handle.createWritable();
+      await writer.write(photoFile);
+      await writer.close();
+      $('photoHint').textContent='File saved as '+handle.name;
+    }catch(err){if(err.name!=='AbortError')fallbackDownload(link)}
+    return;
+  }
+  if(navigator.maxTouchPoints>0 && photoFile && navigator.canShare?.({files:[photoFile]})){
+    e.preventDefault();
+    try{await navigator.share({files:[photoFile]})}
+    catch(err){if(err.name!=='AbortError')fallbackDownload(link)}
+    return;
+  }
+  $('photoHint').textContent='Check Downloads for '+link.download+'.';
+};
+function fallbackDownload(link){
+  const a=document.createElement('a');
+  a.href=link.href;a.download=link.download;document.body.append(a);a.click();a.remove();
+  $('photoHint').textContent='Check Downloads for '+link.download+'.';
+}
