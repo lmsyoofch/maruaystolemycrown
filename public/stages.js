@@ -1,9 +1,11 @@
+const puinoonPhoto=new Image();
+puinoonPhoto.src='puinoon.jpg';
 // Stage artwork and mechanics. Coordinates use the same 480 × 530 stage as the ranked game.
 const laterStages = [
   {name:'Bint’s Dressing Room', target:'lipsticks', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Catch Bint’s red lipsticks with the crown. Dive under hanging clothes. After halfway, climb over floor racks too.'},
   {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and avoid microphones. Picks sway after halfway. Catch one on the beat for +50.'},
   {name:'Bint’s Fanmeet Photo Call', target:'cameras', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving cameras · catch five!', hint:'Touch the gold cameras with the crown to snap photos. Keep Maruay clear of the microphones.'},
-  {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Wrong orders reset your combo and cost a heart after halfway. Follow the recipe above. Choose lime or chilli from each pair with your crown.'},
+  {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Match your crown to the ingredient on the recipe card. Dodge the baskets with Maruay. A wrong ingredient breaks your combo and costs a heart after halfway.'},
   {name:'Bint’s Birthday Fanmeet', target:'light sticks', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', hint:'Catch 6 pink heart light sticks with the crown. Keep Maruay away from the red spotlights or lose a heart.'}
 ];
 const recipe=['lime','chilli','lime','lime','chilli','lime','chilli','chilli'];
@@ -82,11 +84,54 @@ function stageBackdrop(){
     for(let x=0;x<W;x+=32){
       g.fillStyle=x%64?'#ab504c':'#f3ca91';g.fillRect(x,60,32,15);
     }
-    text('Recipe · '+nextIngredient().toUpperCase(),240,107,20,'#fff3c7','center');
+    const ingredient=nextIngredient();
+    g.fillStyle='#fff2d9';g.fillRect(147,79,186,40);
+    drawIngredient(ingredient,172,99,.72);
+    text('ADD '+ingredient.toUpperCase(),198,105,18,'#3a2830');
   }else{
     for(let x=40-(travel*.17%100);x<W;x+=100)poly([[x,60],[x+12,60],[x+68,385],[x-64,385]],'#ffffff0c');
     audience(12,397,456,48,levelHits);
+    // Puinoon's fan symbol and a small front-row placard react to the player's progress.
+    const wave=Math.sin(t*5)*4;
+    if(puinoonPhoto.complete && puinoonPhoto.naturalWidth){
+      g.save();g.beginPath();g.arc(372,357,25,0,Math.PI*2);g.clip();
+      const side=Math.min(puinoonPhoto.naturalWidth,puinoonPhoto.naturalHeight)*.78;
+      g.drawImage(puinoonPhoto,(puinoonPhoto.naturalWidth-side)/2,puinoonPhoto.naturalHeight*.025,side,side,347,332,50,50);
+      g.restore();
+      g.beginPath();g.arc(372,357,25,0,Math.PI*2);g.lineWidth=2;g.strokeStyle='#ffe0af';g.stroke();
+    }
+    line(388,370,399,355+wave,'#f7cfa6',3);
+    text('♥',401,354+wave,20,'#ff94bc','center');
+    objectLabel('Puinoon',372,396);
+    if(levelHits>=goal)text('Bravo, Bint!',372,324,17,'#fff1cf','center');
   }
+}
+function objectLabel(label,x,baseline){
+  g.font='bold 14px system-ui';
+  const width=g.measureText(label).width+12;
+  g.fillStyle=label.startsWith('DODGE')?'#642e3a':'#243d3b';g.fillRect(x-width/2,baseline-15,width,20);
+  text(label,x,baseline,14,'#fff7e6','center');
+}
+function drawIngredient(ingredient,x,z,scale){
+  g.save();g.translate(x,z);g.scale(scale,scale);
+  g.lineJoin='round';g.lineCap='round';
+  if(ingredient==='lime'){
+    // A cut lime shows both the green rind and the pale spokes.
+    ellipse(0,0,21,21,'#28492f');ellipse(0,0,19,19,'#67b44a');
+    ellipse(0,0,15,15,'#c6ec76');
+    for(let i=0;i<7;i++){
+      const angle=i*Math.PI*2/7+.2;
+      line(0,0,14*Math.cos(angle),14*Math.sin(angle),'#ffface',2);
+    }
+    ellipse(0,0,3,3,'#fff6c9');
+  }else{
+    g.beginPath();g.moveTo(-23,10);g.bezierCurveTo(-7,12,0,0,5,-10);
+    g.bezierCurveTo(9,-19,23,-12,18,-2);g.bezierCurveTo(10,15,-9,20,-23,10);
+    g.closePath();g.fillStyle='#fb4353';g.fill();g.strokeStyle='#682538';g.lineWidth=2;g.stroke();
+    line(12,-12,17,-20,'#38672f',5);line(17,-20,22,-20,'#38672f',4);
+    line(1,7,7,1,'#ffaf93',2);
+  }
+  g.restore();
 }
 function stageObject(o,x){
   if(o.hit)return;
@@ -105,14 +150,22 @@ function stageObject(o,x){
       line(x-12,z+20,x+4,z-7,'#232b39',8);
       ellipse(x+6,z-8,11,14,'#ec8791',.5);
       line(x+1,z-12,x+12,z-6,'#7a495a',2);
+      objectLabel('DODGE MIC',x,z+39);
     }else{
       if(level===9){
         line(x,60,x,z-14,'#584954',2);
         poly([[x-16,z-12],[x+12,z-12],[x+18,z+8],[x-10,z+13]],'#ac3d50');
         ellipse(x+4,z+10,13,4,'#ffe9b5',-.18);
-        text('DODGE',x,z-22,12,'#ffe1d9','center');return;
+        objectLabel('DODGE SPOTLIGHT',x,z+34);return;
       }
-      const icon=level===6?'🎙️':'🧺';
+      if(level===8){
+        g.beginPath();g.arc(x,z,15,Math.PI,2*Math.PI);g.strokeStyle='#ffdaa0';g.lineWidth=4;g.stroke();
+        poly([[x-22,z-2],[x+22,z-2],[x+16,z+18],[x-16,z+18]],'#cd9054');
+        for(let k=-1;k<=1;k++)line(x+k*9,z,x+k*7,z+15,'#704738',2);
+        line(x-18,z+7,x+18,z+7,'#f7cb87',3);
+        objectLabel('DODGE BASKET',x,z+38);return;
+      }
+      const icon='🎙️';
       text(icon,x,z+12,32,'#fff3d7','center');
     }
     return;
@@ -131,14 +184,15 @@ function stageObject(o,x){
     g.fillStyle='#ffe09a';g.fillRect(x-20,z-11,40,25);g.fillRect(x-11,z-17,15,8);
     ellipse(x+2,z+1,10,10,'#34354a');ellipse(x+2,z+1,6,6,'#70abba');ellipse(x+4,z-2,2,2,'#effaf1');
     g.fillStyle='#fff8db';g.fillRect(x+12,z-8,5,4);
+    objectLabel('CATCH CAMERA',x,z+34);
   }else if(level===8){
-    if(o.ingredient==='lime'){ellipse(x,z,14,14,'#7daf54');ellipse(x,z,10,10,'#cfe98c');line(x-7,z,x+7,z,'#eff5b2',2)}
-    else{poly([[x-15,z+10],[x+1,z+4],[x+8,z-11],[x+15,z-6],[x+10,z+5],[x,z+12]],'#ff7367');line(x+10,z-8,x+13,z-15,'#99bb67',3)}
+    drawIngredient(o.ingredient,x,z,1);
+    objectLabel(o.ingredient.toUpperCase(),x,z+34);
   }else{
     line(x,z+5,x,z+22,'#fff0c7',6);
     g.beginPath();g.moveTo(x,z+9);g.bezierCurveTo(x-24,z-6,x-11,z-23,x,z-12);
     g.bezierCurveTo(x+11,z-23,x+24,z-6,x,z+9);g.fillStyle='#ff82ae';g.fill();
-    text('CATCH',x,z-24,12,'#ffe6ab','center');
+    objectLabel('CATCH LIGHT STICK',x,z+42);
   }
 }
 
