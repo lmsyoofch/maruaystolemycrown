@@ -1,6 +1,6 @@
 # Maruay Stole My Crown! Ten-level chase
 
-For an existing installation, copy public/ into the same repository and redeploy using the existing database. Lives, targets and points carry through Level 5 to Level 6. The leaderboard uses the original five-level score and drop bonus. Level 10 gives the final portrait.
+Update both public/ and api/ in the same Vercel deployment. Keep the existing Redis connection. Each cleared level and the final result update one row per qualifying run. Earlier results retain their original target counts. The crown drops only on Level 10.
 
 # Shared Top 20 update
 This is the complete game. Extract the ZIP and upload public/, api/ and vercel.json together at the repository root. In Vercel use the repository root as the project root.

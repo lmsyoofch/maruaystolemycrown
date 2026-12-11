@@ -2,9 +2,9 @@
 const laterStages = [
   {name:'Bint’s Dressing Room', target:'lipsticks', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Catch Bint’s red lipsticks with the crown. Dive under hanging clothes. After halfway, climb over floor racks too.'},
   {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and avoid microphones. Picks sway after halfway. Catch one on the beat for +50.'},
-  {name:'Bint’s Fanmeet Photo Call', target:'photos', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving frames · follow the gold corners!', hint:'Guide the crown inside each gold camera frame to snap a photo. Keep Maruay clear of the microphones.'},
+  {name:'Bint’s Fanmeet Photo Call', target:'cameras', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving cameras · catch five!', hint:'Touch the gold cameras with the crown to snap photos. Keep Maruay clear of the microphones.'},
   {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Wrong orders reset your combo and cost a heart after halfway. Follow the recipe above. Choose lime or chilli from each pair with your crown.'},
-  {name:'Bint’s Birthday Fanmeet', target:'fan lights', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', hint:'Catch six glow sticks for Bint’s final bow. Dodge the swinging stage lights. The glow sticks sway after halfway.'}
+  {name:'Bint’s Birthday Fanmeet', target:'light sticks', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', hint:'Catch 6 pink heart light sticks with the crown. Keep Maruay away from the red spotlights or lose a heart.'}
 ];
 const recipe=['lime','chilli','lime','lime','chilli','lime','chilli','chilli'];
 const nextIngredient=()=>recipe[levelHits%recipe.length];
@@ -108,8 +108,9 @@ function stageObject(o,x){
     }else{
       if(level===9){
         line(x,60,x,z-14,'#584954',2);
-        poly([[x-16,z-12],[x+12,z-12],[x+18,z+8],[x-10,z+13]],'#454854');
-        ellipse(x+4,z+10,13,4,'#ffe9b5',-.18);return;
+        poly([[x-16,z-12],[x+12,z-12],[x+18,z+8],[x-10,z+13]],'#ac3d50');
+        ellipse(x+4,z+10,13,4,'#ffe9b5',-.18);
+        text('DODGE',x,z-22,12,'#ffe1d9','center');return;
       }
       const icon=level===6?'🎙️':'🧺';
       text(icon,x,z+12,32,'#fff3d7','center');
@@ -127,15 +128,17 @@ function stageObject(o,x){
     poly([[x-14,z-10],[x,z-15],[x+14,z-10],[x+10,z+4],[x,z+16],[x-10,z+4]],'#ffe0a1');
     text('♪',x,z+4,15,'#694557','center');
   }else if(level===7){
-    for(const dx of [-1,1])for(const dy of [-1,1]){
-      line(x+dx*24,z+dy*18,x+dx*13,z+dy*18,'#ffdf88',4);
-      line(x+dx*24,z+dy*18,x+dx*24,z+dy*8,'#ffdf88',4);
-    }
+    g.fillStyle='#ffe09a';g.fillRect(x-20,z-11,40,25);g.fillRect(x-11,z-17,15,8);
+    ellipse(x+2,z+1,10,10,'#34354a');ellipse(x+2,z+1,6,6,'#70abba');ellipse(x+4,z-2,2,2,'#effaf1');
+    g.fillStyle='#fff8db';g.fillRect(x+12,z-8,5,4);
   }else if(level===8){
     if(o.ingredient==='lime'){ellipse(x,z,14,14,'#7daf54');ellipse(x,z,10,10,'#cfe98c');line(x-7,z,x+7,z,'#eff5b2',2)}
     else{poly([[x-15,z+10],[x+1,z+4],[x+8,z-11],[x+15,z-6],[x+10,z+5],[x,z+12]],'#ff7367');line(x+10,z-8,x+13,z-15,'#99bb67',3)}
   }else{
-    line(x,z+4,x-4,z+20,'#efd7b9',4);ellipse(x,z-5,8,13,'#ffcd86',.25);
+    line(x,z+5,x,z+22,'#fff0c7',6);
+    g.beginPath();g.moveTo(x,z+9);g.bezierCurveTo(x-24,z-6,x-11,z-23,x,z-12);
+    g.bezierCurveTo(x+11,z-23,x+24,z-6,x,z+9);g.fillStyle='#ff82ae';g.fill();
+    text('CATCH',x,z-24,12,'#ffe6ab','center');
   }
 }
 
