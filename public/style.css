@@ -103,3 +103,23 @@ body{min-height:100vh;min-height:100dvh}
 :is(#gate,#loss) p{font-size:14px;line-height:1.4;margin:0;text-wrap:pretty}
 :is(#gate,#loss) button{margin-top:4px;min-height:44px;flex:none}
 #loss img{width:clamp(48px,10svh,72px);height:auto;aspect-ratio:1}
+
+header{align-items:center;gap:8px}
+.arcade-brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;min-width:0}
+.game-version{font:600 12px/1.2 system-ui;letter-spacing:0;color:#d6c4aa;white-space:nowrap}
+header #music{flex:none}
+
+@media (max-width:600px) and (orientation:portrait){
+  main:has(#intro:not([hidden])):not(:has(.game-tools details[open])){
+    height:100svh;
+    height:100dvh;
+    min-height:0;
+    gap:5px;
+    padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));
+  }
+  main:has(#intro:not([hidden])) header{padding-bottom:4px}
+  main:has(#intro:not([hidden])) h1{margin:0}
+  .board:has(#intro:not([hidden])){min-height:min-content;flex:1 0 auto}
+  .board #intro:not([hidden]){min-height:0;padding-top:clamp(56px,10svh,90px)}
+  main:has(#intro:not([hidden])) footer{margin:2px 0 0}
+}
