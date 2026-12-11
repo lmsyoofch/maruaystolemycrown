@@ -123,3 +123,26 @@ header #music{flex:none}
   .board #intro:not([hidden]){min-height:0;padding-top:clamp(56px,10svh,90px)}
   main:has(#intro:not([hidden])) footer{margin:2px 0 0}
 }
+
+/* Centre the full portrait in the responsive board at its native proportions. */
+main:has(#again:not([hidden]), #loss:not([hidden])) #stage{
+  object-fit:contain;
+  object-position:center;
+  background:#292333;
+}
+
+/* Let the finished print determine the frame height at every viewport width. */
+main:has(#again:not([hidden])) .board{
+  display:block;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  flex:none;
+}
+main:has(#again:not([hidden])) .board #stage{
+  display:block;
+  position:static;
+  width:100%;
+  height:auto;
+  aspect-ratio:480 / 530;
+}
