@@ -1,8 +1,8 @@
 // Stage artwork and mechanics. Coordinates use the same 480 × 530 stage as the ranked game.
 const laterStages = [
-  {name:'Maruay’s Dressing Room Raid', target:'brooches', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Gold diamonds are brooches. Dive under hanging clothes. After halfway, climb over floor racks too.'},
+  {name:'Bint’s Dressing Room', target:'rings', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Swing the crown through Bint’s gold rings. Dive under hanging clothes. After halfway, climb over floor racks too.'},
   {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and avoid microphones. Picks sway after halfway. Catch one on the beat for +50.'},
-  {name:'Mae Kru’s Shadow Theatre', target:'tickets', goal:5, time:36, speed:165, sky:['#4c313c','#bd8c65','#f4dca0'], rush:'Tighter passages · watch the screen!', hint:'Collect star tickets. Watch the shadow screen. A hanging kite means dive. A rising fan means climb.'},
+  {name:'Bint’s Fanmeet Photo Call', target:'photos', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving frames · follow the gold corners!', hint:'Guide the crown inside each gold camera frame to snap a photo. Keep Maruay clear of the microphones.'},
   {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Wrong orders reset your combo and cost a heart after halfway. Follow the recipe above. Choose lime or chilli from each pair with your crown.'},
   {name:'Bint’s Birthday Fanmeet', target:'fan lights', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', hint:'Catch six glow sticks for Bint’s final bow. Dodge the swinging stage lights. The glow sticks sway after halfway.'}
 ];
@@ -17,9 +17,7 @@ function prepareStageObjects(){
   if(level===5){
     objs.filter(o=>o.type==='light').forEach((o,i)=>{o.floor=i>=4 && i%2===0;if(o.floor)o.base=235});
   }
-  if(level===7){
-    objs.filter(o=>o.type==='light').forEach((o,i)=>{o.hanging=i%2===0;o.z=o.hanging?(i>=4?206:168):(i>=4?190:224)});
-  }
+
   if(level===8){
     objs.filter(o=>o.type==='cannon').forEach((o,i)=>{
       o.z=190;o.ingredient=i%2?'chilli':'lime';
@@ -48,6 +46,7 @@ function collectStageTarget(o,x){
     }
   }
   hitCannon(x,o.z);
+  if(level===7)event('Snap! '+levelHits+' photos'+(levelHits>=goal?' · Goal met!':''));
   if(level===6 && onGuitarBeat()){
     points+=50;hitLabel.label='+'+(Number(hitLabel.label)+50);event('On the beat! +50 bonus');
   }
@@ -74,11 +73,10 @@ function stageBackdrop(){
     for(let i=0;i<6;i++)line(0,380+i*8,W,356+i*8,'#b19171',1.5);
     text(onGuitarBeat()?'♪':'♫',430,120,onGuitarBeat()?30:24,'#ffe09a');
   }else if(level===7){
-    g.fillStyle='#e7c38d';g.fillRect(308,74,149,77);
-    const next=objs.find(o=>o.type==='light'&&!o.hit&&o.x-travel>=X-20);
-    if(next){
-      text(next.hanging?'◆':'◒',382,110,28,'#503747','center');
-      text(next.hanging?'↓ DIVE':'↑ CLIMB',382,138,15,'#503747','center');
+    for(let x=-(travel*.18%120);x<W;x+=120){
+      g.fillStyle='#594454';g.fillRect(x,326,116,92);
+      text('BINT',x+57,353,14,'#b9959d','center');
+      text('✦',x+56,384,13,'#b9959d','center');
     }
   }else if(level===8){
     for(let x=0;x<W;x+=32){
@@ -104,8 +102,9 @@ function stageObject(o,x){
       line(x-24,z-32,x+24,z-32,'#efcf9c',4);
       for(let k=-1;k<=1;k++)poly([[x+k*14-4,z-28],[x+k*14+4,z-28],[x+k*14+9,z+18],[x+k*14-9,z+18]],k?'#a74f68':'#e5ac94');
     }else if(level===7){
-      if(o.hanging){line(x,60,x,z,'#5c4651',3);poly([[x,z-30],[x+20,z],[x,z+19],[x-20,z]],'#584151')}
-      else{line(x,z,x,455,'#594151',6);ellipse(x,z,24,19,'#654957')}
+      line(x-12,z+20,x+4,z-7,'#232b39',8);
+      ellipse(x+6,z-8,11,14,'#ec8791',.5);
+      line(x+1,z-12,x+12,z-6,'#7a495a',2);
     }else{
       if(level===9){
         line(x,60,x,z-14,'#584954',2);
@@ -118,13 +117,18 @@ function stageObject(o,x){
     return;
   }
   if(level===5){
-    poly([[x,z-18],[x+15,z],[x,z+18],[x-15,z]],'#ffd37a');ellipse(x,z,6,9,'#a33a63');
+    g.beginPath();g.ellipse(x,z+3,13,14,0,0,Math.PI*2);
+    g.strokeStyle='#ffcf65';g.lineWidth=5;g.stroke();
+    poly([[x-7,z-13],[x-3,z-18],[x+4,z-18],[x+8,z-13],[x,z-7]],'#fff1ac');
   }else if(level===6){
     if(onGuitarBeat())ellipse(x,z,24,24,'#ffdf8366');
     poly([[x-14,z-10],[x,z-15],[x+14,z-10],[x+10,z+4],[x,z+16],[x-10,z+4]],'#ffe0a1');
     text('♪',x,z+4,15,'#694557','center');
   }else if(level===7){
-    g.fillStyle='#ffdfa1';g.fillRect(x-19,z-10,38,20);text('★',x,z+6,16,'#875164','center');
+    for(const dx of [-1,1])for(const dy of [-1,1]){
+      line(x+dx*24,z+dy*18,x+dx*13,z+dy*18,'#ffdf88',4);
+      line(x+dx*24,z+dy*18,x+dx*24,z+dy*8,'#ffdf88',4);
+    }
   }else if(level===8){
     if(o.ingredient==='lime'){ellipse(x,z,14,14,'#7daf54');ellipse(x,z,10,10,'#cfe98c');line(x-7,z,x+7,z,'#eff5b2',2)}
     else{poly([[x-15,z+10],[x+1,z+4],[x+8,z-11],[x+15,z-6],[x+10,z+5],[x,z+12]],'#ff7367');line(x+10,z-8,x+13,z-15,'#99bb67',3)}
@@ -145,7 +149,8 @@ function drawTravellingScenery(){
     }else if(level===6){
       for(let fret=0;fret<3;fret++)line(x+fret*44,376,x+fret*44+2,424,'#b69d7e',2);
     }else if(level===7){
-      poly([[x,424],[x+15,390],[x+25,399],[x+40,374],[x+65,424]],'#825e51');
+      line(x,391,x,440,'#50424d',3);ellipse(x,389,5,5,'#ae8c87');
+      line(x,401,x+spacing,401,'#975c68',3);
     }else if(level===8 || level===2){
       line(x,374,x+spacing,374,'#8f6358',2);
       for(let a=0;a<3;a++)poly([[x+a*38,374],[x+a*38+9,387],[x+a*38+18,374]],'#eab48b');

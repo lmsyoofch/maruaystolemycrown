@@ -232,15 +232,15 @@ if(mode==='chase'){
   for(const o of objs){
     const x=o.x-travel;
     if(o.hit)continue;
-    if(level>0 && level!==7 && o.type==='light')o.z=o.base+Math.sin(t*(level===2?2:1.5)+o.phase)*(level===2?48:36);
+    if(level>0 && o.type==='light')o.z=o.base+Math.sin(t*(level===2?2:1.5)+o.phase)*(level===2?48:36);
     if(level===9 && o.type==='light' && o.x>routeEnd/2)o.z=o.base+Math.sin(t*2.5+o.phase)*65;
     if(pastCheckpoint() && o.type==='cannon' && o.x>routeEnd/2 && level!==8)
       o.z=o.base+Math.sin(t*2.4+o.phase)*20;
-    if(o.type==='light'&&Math.abs(x-X)<35&&(level===5?(o.floor?y>o.z-30:y<o.z+30):level===7?(o.hanging?y<o.z+30:y>o.z-30):level>=2?Math.abs(y-o.z)<34:y<o.z+20)){
+    if(o.type==='light'&&Math.abs(x-X)<35&&(level===5?(o.floor?y>o.z-30:y<o.z+30):level>=2?Math.abs(y-o.z)<34:y<o.z+20)){
       o.hit=true;hitLamp();if(mode==='lost')return;
     }
     if(o.type==='cannon'){
-      if(Math.hypot(x-p.x,o.z-p.z)<42){o.hit=true;if(pastCheckpoint())collectStageTarget(o,x);else hitCannon(x,o.z)}
+      if(level===7 ? Math.abs(x-p.x)<=24 && Math.abs(o.z-p.z)<=18 : Math.hypot(x-p.x,o.z-p.z)<42){o.hit=true;if(pastCheckpoint())collectStageTarget(o,x);else hitCannon(x,o.z)}
       else if(x<X-100){o.hit=true;streak=0}
     }
   }
@@ -355,7 +355,26 @@ text(points+' pts',464,26,18,'#ffe194','right');
 text(levelHits+'/'+goal+' '+stage().target+(levelHits>=goal?' · Goal met':''),15,55,12);
 text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(subtitle.startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
 function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-$('play').onclick=$('again').onclick=$('retry').onclick=startRun;
+const nicknameKey='maruay-public-nickname';
+try{$('alias').value=localStorage.getItem(nicknameKey)||''}catch{}
+function promptForName(){
+  if($('namePrompt').open)return;
+  $('runName').value=$('alias').value;
+  $('namePrompt').showModal();
+}
+function launchWithName(name){
+  if(!$('namePrompt').open)return;
+  $('alias').value=name;
+  try{localStorage.setItem(nicknameKey,name)}catch{}
+  $('namePrompt').close();
+  startRun();
+}
+$('nameForm').onsubmit=e=>{
+  e.preventDefault();
+  launchWithName($('runName').value.trim().slice(0,18)||'Maruay');
+};
+$('useMaruay').onclick=()=>launchWithName('Maruay');
+$('play').onclick=$('again').onclick=$('retry').onclick=promptForName;
 $('drop').onclick=releaseCrown;
 canvas.onpointerdown=e=>{
   if(!e.isPrimary || !['chase','aim'].includes(mode))return;

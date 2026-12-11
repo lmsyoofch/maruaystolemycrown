@@ -51,3 +51,13 @@ body{min-height:100vh;min-height:100dvh}
   #drop:not([hidden]) {animation: drop-glow 1s ease-in-out infinite alternate}
   @keyframes drop-glow {to {box-shadow:0 0 0 5px #ffd07085,0 0 18px #ffd070}}
 }
+
+#namePrompt {width:min(90vw,360px);max-height:85dvh;overflow:auto;padding:22px;border:2px solid #dfbb82;border-radius:18px;background:#fff1d7;color:#492f3b}
+#namePrompt::backdrop {background:#0b222cd9}
+#nameForm {display:grid;gap:12px}
+#nameForm h2 {margin:0;font:italic bold 27px/1.1 Georgia}
+#nameForm p {margin:0;line-height:1.4}
+#nameForm label {padding:0;border:0;background:none;color:inherit;font:600 15px system-ui}
+#runName {position:static;width:100%;height:auto;opacity:1;cursor:text;padding:11px;font:16px system-ui;background:white;color:#342731;border:1px solid #967f80;border-radius:8px}
+#nameForm button {min-height:44px}
+#useMaruay {background:transparent;color:#623648}
