@@ -169,3 +169,27 @@ main:has(#again:not([hidden])) .board #stage{
 @media(max-width:600px) and (orientation:portrait){
   .board:has(#drop:not([hidden])){height:clamp(270px,45svh,430px)}
 }
+
+/* The portrait already contains the result. Keep its controls above mobile browser chrome. */
+@media (max-width:600px) and (orientation:portrait){
+  main:has(#again:not([hidden])){
+    gap:7px;
+    padding-block:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom));
+  }
+  main:has(#again:not([hidden])) :is(.hud,h1){display:none}
+  main:has(#again:not([hidden])) #tip{
+    position:absolute;
+    width:1px;
+    height:1px;
+    clip-path:inset(50%);
+    overflow:hidden;
+  }
+  main:has(#again:not([hidden])) nav{gap:6px}
+  main:has(#again:not([hidden])) nav :is(button,#cast){
+    font-size:13px;
+    padding:8px clamp(5px,2vw,10px);
+    min-height:44px;
+    white-space:nowrap;
+  }
+  main:has(#again:not([hidden])) footer{margin-top:0}
+}
