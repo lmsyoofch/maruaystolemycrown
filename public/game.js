@@ -37,7 +37,7 @@ function setupLevel(){
   });
   if(pastCheckpoint())prepareStageObjects();
   $('levelName').textContent=(level+1)+'/'+levels.length+' · '+set.name;$('gate').hidden=true;
-  $('tip').textContent=set.hint+' Collect '+goal+' of 8 '+set.target+'.';showLife();
+  $('tip').textContent=set.playHint || set.hint+' Collect '+goal+' of 8 '+set.target+'.';showLife();
 }
 function clearLevel(){
   points+=250;
@@ -50,7 +50,7 @@ function advance(){
   mode='gate';held=false;$('gate').hidden=false;
   $('nextName').textContent='Level '+(level+1)+' · '+stage().name;
   $('nextLevel').textContent='Start Level '+(level+1)+' ▸';
-  $('brief').textContent='Checkpoint · '+points+' points.'+' '+stage().hint+' Collect '+stage().goal+' of 8 '+stage().target+'.';
+  $('brief').textContent=points+' points · Next goal: '+stage().goal+' of 8 '+stage().target+'.';
 }
 $('nextLevel').onclick=setupLevel;
 $('guide').ontoggle=$('ranks').ontoggle=()=>{held=false;};
@@ -133,7 +133,7 @@ function hitLamp(){
   reactionEmoji='😱';reactionUntil=t+1.5;
   hitLabel={label:'−1 ♥',x:X,z:y,until:t+1,colour:'#ffc6d2'};
   bumps++; lives--;showLife();streak=0; vy=210; spin+=2;
-  if(lives===0) lose('Out of hearts!',stage().hint);
+  if(lives===0) lose('Out of hearts!','Hold to climb. Release to dive past hazards.');
   else event('−1 LIFE   ·   '+lives+' left   ·   Combo lost');
 }
 function hitCannon(x,z){
@@ -164,6 +164,7 @@ function activeFace(){
 // Square crops in source pixels keep the eyes and mouth visible at game size.
 const memeCrops=new Map([
   [face,[22,18,428]],
+  [puinoonPhoto,[225,6,1720]],
   [confettiFace,[56,0,248]]
 ]);
 function portrait(x,z,r,reaction=null){
@@ -178,8 +179,7 @@ function portrait(x,z,r,reaction=null){
   }
   g.restore();
 }
-function bint(x,z){
-  const reaction=activeFace();
+function bint(x,z,reaction=activeFace(),partner=false){
   g.save();g.translate(x,z);
   const skin='#dfad94';
   // Heels peek out below the scalloped hem.
@@ -198,7 +198,7 @@ function bint(x,z){
   }
   g.fillStyle=skin;g.fillRect(-5,24,10,11);
   const silk=g.createLinearGradient(-20,0,22,0);
-  silk.addColorStop(0,'#ad566d');silk.addColorStop(.46,'#f3b6bc');silk.addColorStop(1,'#c7738a');
+  silk.addColorStop(0,partner?'#567798':'#ad566d');silk.addColorStop(.46,partner?'#c2e2ef':'#f3b6bc');silk.addColorStop(1,partner?'#789eb6':'#c7738a');
   g.fillStyle=silk;g.beginPath();g.moveTo(-16,32);
   g.quadraticCurveTo(-10,29,-6,31);g.quadraticCurveTo(0,39,7,31);
   g.quadraticCurveTo(12,29,16,32);g.bezierCurveTo(18,41,9,45,10,50);
@@ -215,13 +215,31 @@ function crownPos(){return {x:X+54*Math.sin(angle),z:y+18+54*Math.cos(angle)}}
 function burst(x,z){for(let i=0;i<52;i++)particles.push({x,z,vx:(Math.random()-.5)*300,vy:-50-Math.random()*205,c:['#ffd46b','#ff8caa','#68cbb6'][i%3],life:1+Math.random()})}
 function event(s){subtitle=s;notice=1.6;flash=.12}
 function startRun(){
+  $('snap').disabled=false;
   runId=crypto.randomUUID();revision=0;
 
   $('retry').textContent='Start again ▸';
   $('again').textContent='Play again';
 mode='chase';piano.currentTime=0;startSoundtrack();$('snap').textContent='📸 Game photo';playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=0;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
 function releaseCrown(){if(mode!=='aim'||$('guide').open||$('ranks').open)return;const p=crownPos();dropX=p.x;dropY=p.z;dropVX=54*Math.cos(angle)*spin;dropVY=Math.max(20,vy*.35);mode='drop';held=false;$('drop').hidden=true;$('tip').textContent='Camera ready…'}
-function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='photo';held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+(pastCheckpoint()?' points':' · Best '+best);$('again').hidden=$('cast').hidden=false;showFinalPhoto();}
+let reunionTime=0;
+function drawPair(progress, floorY=357){
+  const x=80+progress*146;
+  const headY=floorY-81;
+  const step=Math.abs(Math.sin(progress*Math.PI*6))*1.4;
+  ellipse(x,floorY,22,3,'rgba(38,22,35,.35)');
+  ellipse(284,floorY,22,3,'rgba(38,22,35,.35)');
+  bint(x,headY-step,null);
+  if(lastBonus)crown(x+landingOffset*.35,headY-29-step,landingTilt,.85);
+  g.save();g.translate(284,headY);g.scale(-1,1);bint(0,0,puinoonPhoto,true);g.restore();
+}
+function drawReunion(){
+  background();drawTravellingScenery();
+  const progress=Math.min(1,reunionTime/2.2);
+  drawPair(progress,474);
+  if(progress===1)text('Happy birthday, Bint!',240,195,24,'#ffe7b5','center');
+}
+function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='reunion';reunionTime=0;held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+(pastCheckpoint()?' points':' · Best '+best);$('snap').disabled=true;}
 function update(dt){if($('album').open||$('snap').disabled||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim','drop'].includes(mode))return;t+=dt;flash-=dt;notice-=dt;
 vy=clamp(vy+(held?-490:380)*(level===4?.65:1)*dt,-220,220);y=clamp(y+vy*dt,65,318);if((y===65&&vy<0)||(y===318&&vy>0))vy=0;
 spin+=(-8*angle-1.1*spin+(held?2:-2)+Math.sin(t*4)*1.7)*dt;angle=clamp(angle+spin*dt,-1,1);
@@ -248,7 +266,7 @@ if(mode==='chase'){
     }
   }
   if(travel>=routeEnd){
-    if(levelHits<goal){lose('Target missed!', 'You collected '+levelHits+' of the '+goal+' required '+stage().target+'. '+stage().hint);return}
+    if(levelHits<goal){lose('Target missed!', 'You collected '+levelHits+' of the '+goal+' required '+stage().target+'.');return}
     if(!isFinalStage()){advance();return}
     aimTime=6;
     clearLevel();mode='aim';$('drop').hidden=false;
@@ -260,7 +278,7 @@ if(mode==='chase'){
 else{headX=196+106*Math.sin(t*1.65);
 if(mode==='aim'){
   aimTime-=dt;
-  if(aimTime<=0){lose('Missed the curtain call!', 'You unlocked the stage. Next time, release the crown within the six-second window.');return}
+  if(aimTime<=0){lose('Missed the curtain call!', 'Drop the crown within six seconds.');return}
 }
 if(mode==='drop'){dropVY+=560*dt;dropY+=dropVY*dt;dropX+=dropVX*dt;if(dropY>=396){finish();return}}}
 for(const p of particles){p.x+=p.vx*dt;p.z+=p.vy*dt;p.vy+=260*dt;p.life-=dt}particles=particles.filter(p=>p.life>0)}
@@ -305,9 +323,25 @@ function keepsakeCaption(){
   if(lastBonus===200)return 'It’s called a statement angle.';
   return 'Have you checked the bird?';
 }
-function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,424,474);g.fillStyle='#754b63';g.fillRect(42,42,396,326);for(let i=0;i<44;i++)ellipse(50+(i*73)%375,60+(i*59)%280,3,5,['#e8b36b','#d890a1','#9fcab4'][i%3],i);portrait(240,222,86,mode==='lost'||(mode==='photo'&&lastBonus===0)?lightFace:null);if(lastBonus>0)crown(240+landingOffset,153,landingTilt,1.8);if(level===9 && lastBonus===600){
-  audience(58,302,364,44,levelHits);
-  g.save();g.translate(311,273);g.scale(.85,.85);g.translate(-X,-y);bird();g.restore();
+function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,424,474);g.fillStyle='#754b63';g.fillRect(42,42,396,326);for(let i=0;i<44;i++)ellipse(50+(i*73)%375,60+(i*59)%280,3,5,['#e8b36b','#d890a1','#9fcab4'][i%3],i);if(mode==='photo' && level===9){
+  if(lastBonus===600){
+    audience(58,339,364,20,levelHits);
+    g.save();
+    g.translate(390,90);
+    g.scale(.65,.65);
+    g.translate(-X,-y);
+    bird();
+    g.restore();
+  }
+  g.save();
+  g.translate(240,172);
+  g.scale(2.12,2.12);
+  g.translate(-255,-276);
+  drawPair(1);
+  g.restore();
+}else{
+  portrait(240,222,86,mode==='lost'||(mode==='photo'&&lastBonus===0)?lightFace:null);
+  if(lastBonus>0 && level!==9)crown(240+landingOffset,153,landingTilt,1.8);
 }
 text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
 function showFinalPhoto(){
@@ -317,7 +351,7 @@ function showFinalPhoto(){
   drawResultCard();
   takePhoto();
 }
-function draw(){if(mode==='intro'){drawInvitation();return}if(mode==='photo'||mode==='lost'){drawResultCard();return}background();
+function draw(){if(mode==='reunion'){drawReunion();return}if(mode==='intro'){drawInvitation();return}if(mode==='photo'||mode==='lost'){drawResultCard();return}background();
 if(level>=2)drawTravellingScenery();
 if(mode==='chase'||mode==='intro'){bint(77+Math.sin(t*4)*12,394+Math.sin(t*9)*5);for(const o of objs){let x=o.x-travel;if(x< -40||x>520)continue;if(pastCheckpoint()){stageObject(o,x);continue}if(level>=3){
   if(o.hit)continue;
@@ -352,7 +386,13 @@ text(status,14,26,17);
 text(points+' pts',464,26,18,'#ffe194','right');
 text(levelHits+'/'+goal+' '+stage().target+(levelHits>=goal?' · Goal met':''),15,55,12);
 text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(subtitle.startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
-function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;
+if(mode==='reunion'){
+  if(!$('guide').open && !$('ranks').open)reunionTime+=dt;
+  if(reunionTime>=3.6){
+    mode='photo';$('snap').disabled=false;$('again').hidden=$('cast').hidden=false;showFinalPhoto();
+  }
+}else update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 const nicknameKey='maruay-public-nickname';
 try{$('alias').value=localStorage.getItem(nicknameKey)||''}catch{}
 function positionNamePrompt(){

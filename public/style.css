@@ -66,3 +66,40 @@ body{min-height:100vh;min-height:100dvh}
 .name-actions {flex-wrap:wrap}
 .name-actions button {flex:1 0 auto;min-height:44px;padding:6px 10px;font:600 14px system-ui}
 #useMaruay {background:transparent;color:#623648}
+
+@media (max-width:600px){
+  #tip{font-size:.8125rem;line-height:1.35;margin:4px 8px}
+  #booth{padding:16px 18px 20px}
+  #booth h2{font-size:1.3rem;line-height:1.15;margin:0 0 8px}
+  #booth .photoActions{gap:8px;padding:2px 4px}
+  #booth .photoActions>*{min-height:44px}
+}
+
+/* Give checkpoint and retry cards enough height for wrapped text. */
+.board:has(:is(#gate,#loss):not([hidden])){
+  display:grid;
+  height:auto;
+  max-height:none;
+}
+.board:has(:is(#gate,#loss):not([hidden])) canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.board :is(#gate,#loss):not([hidden]){
+  position:relative;
+  inset:auto;
+  z-index:1;
+  min-height:clamp(225px,45svh,440px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:20px clamp(16px,5vw,28px) 24px;
+}
+:is(#gate,#loss) h2{font-size:clamp(21px,5vw,28px);line-height:1.12;text-wrap:balance;margin:0}
+:is(#gate,#loss) p{font-size:14px;line-height:1.4;margin:0;text-wrap:pretty}
+:is(#gate,#loss) button{margin-top:4px;min-height:44px;flex:none}
+#loss img{width:clamp(48px,10svh,72px);height:auto;aspect-ratio:1}

@@ -3,10 +3,10 @@ puinoonPhoto.src='puinoon.jpg';
 // Stage artwork and mechanics. Coordinates use the same 480 × 530 stage as the ranked game.
 const laterStages = [
   {name:'Bint’s Dressing Room', target:'lipsticks', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Catch Bint’s red lipsticks with the crown. Dive under hanging clothes. After halfway, climb over floor racks too.'},
-  {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and avoid microphones. Picks sway after halfway. Catch one on the beat for +50.'},
+  {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and dodge the speakers. Picks sway after halfway. Catch one on the beat for +50.'},
   {name:'Bint’s Fanmeet Photo Call', target:'cameras', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving cameras · catch five!', hint:'Touch the gold cameras with the crown to snap photos. Keep Maruay clear of the microphones.'},
   {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Match your crown to the ingredient on the recipe card. Dodge the baskets with Maruay. A wrong ingredient breaks your combo and costs a heart after halfway.'},
-  {name:'Bint’s Birthday Fanmeet', target:'light sticks', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', hint:'Catch 6 pink heart light sticks with the crown. Keep Maruay away from the red spotlights or lose a heart.'}
+  {name:'Bint’s Birthday Fanmeet', target:'light sticks', goal:6, time:40, speed:172, sky:['#232335','#684057','#dda497'], rush:'Spotlights swinging · lights are moving!', playHint:'Catch 6 pink light sticks with the crown. Dodge red spotlights.', hint:'Catch pink heart light sticks with the crown. Dodge red spotlights.'}
 ];
 const recipe=['lime','chilli','lime','lime','chilli','lime','chilli','chilli'];
 const nextIngredient=()=>recipe[levelHits%recipe.length];
@@ -54,15 +54,41 @@ function collectStageTarget(o,x){
   }
 }
 function audience(x,y,width,height,count){
-  const lit=Math.min(6,count);
-  for(let i=0;i<6;i++){
-    for(let j=0;j<8;j++){
-      const u=x+width*(i+(j%4+.5)/4)/6,v=y+height*(j<4?.30:.78);
-      line(u,v,u-1,v+6,i<lit?'#e8c288':'#554956',2);
-      ellipse(u,v,2.6,3.5,i<lit?['#ffd388','#ffacbe','#a2ddca'][j%3]:'#635667');
+  const live=mode==='chase'||mode==='reunion'||mode==='aim';
+  const beat=live?t*3:0;
+  const glow=['#ffe0a8','#ffb5ce','#a7dfd1'];
+  g.save();
+  g.translate(x,y);
+  g.beginPath();
+  g.rect(0,0,width,height);
+  g.clip();
+  g.lineCap='round';
+  for(let row=0;row<2;row++){
+    const colour=row?'#3e3045':'#654457';
+    const spacing=height*(row?.34:.27);
+    const radius=spacing*.28;
+    const drift=live?travel*(row?.12:.07):0;
+    const first=Math.floor(drift/spacing);
+    for(let i=first-1;i<first+width/spacing+2;i++){
+      const phase=i*2.4+row;
+      const cx=i*spacing-drift+Math.sin(phase)*radius*.35;
+      const cy=height*(row?.65:.38)+radius*(.52*Math.cos(phase)+.24*Math.sin(beat+phase));
+      ellipse(cx,cy,radius,radius*1.18,colour);
+      ellipse(cx,cy+radius*3,radius*2.1,radius*2.18,colour);
+      if(i%3!==0){
+        const side=i%2===0?1:-1;
+        const elbow=cx+side*radius*1.9;
+        const hand=elbow+radius*.65*Math.sin(beat+phase);
+        line(cx+side*radius,cy+radius*2,elbow,cy+radius*.9,colour,radius*.8);
+        line(elbow,cy+radius*.9,hand,cy-radius*1.25,colour,radius*.7);
+        if(i%3===1 && cx<width*Math.min(count,8)/8)
+          line(hand,cy-radius*1.3,hand+side*radius*.45,cy-radius*2.5,glow[Math.abs(i+row)%3],radius*.55);
+      }
     }
+    g.fillStyle=colour;
+    g.fillRect(0,height*(row?.91:.61),width,height);
   }
-  for(let i=6;i<count;i++)ellipse(x+(i-4)*width/4,y-3,3,4,'#fff2b2');
+  g.restore();
 }
 function stageBackdrop(){
   if(level===5){
@@ -94,27 +120,8 @@ function stageBackdrop(){
     text('Recipe',362,97,16,'#3a2830');
   }else{
     for(let x=40-(travel*.17%100);x<W;x+=100)poly([[x,60],[x+12,60],[x+68,385],[x-64,385]],'#ffffff0c');
-    audience(12,397,456,48,levelHits);
-    // Puinoon's fan symbol and a small front-row placard react to the player's progress.
-    const wave=Math.sin(t*5)*4;
-    if(puinoonPhoto.complete && puinoonPhoto.naturalWidth){
-      g.save();g.beginPath();g.arc(372,357,25,0,Math.PI*2);g.clip();
-      const side=Math.min(puinoonPhoto.naturalWidth,puinoonPhoto.naturalHeight)*.78;
-      g.drawImage(puinoonPhoto,(puinoonPhoto.naturalWidth-side)/2,puinoonPhoto.naturalHeight*.025,side,side,347,332,50,50);
-      g.restore();
-      g.beginPath();g.arc(372,357,25,0,Math.PI*2);g.lineWidth=2;g.strokeStyle='#ffe0af';g.stroke();
-    }
-    line(388,370,399,355+wave,'#f7cfa6',3);
-    text('♥',401,354+wave,20,'#ff94bc','center');
-    objectLabel('Puinoon',372,396);
-    if(levelHits>=goal)text('Bravo, Bint!',372,324,17,'#fff1cf','center');
+    audience(0,380,W,73,levelHits);
   }
-}
-function objectLabel(label,x,baseline){
-  g.font='bold 14px system-ui';
-  const width=g.measureText(label).width+12;
-  g.fillStyle='#243d3b';g.fillRect(x-width/2,baseline-15,width,20);
-  text(label,x,baseline,14,'#fff7e6','center');
 }
 function drawIngredient(ingredient,x,z,scale){
   g.save();g.translate(x,z);g.scale(scale,scale);
@@ -150,7 +157,13 @@ function stageObject(o,x){
       g.fillStyle='#634851';g.fillRect(x-20,60,40,z-92);
       line(x-24,z-32,x+24,z-32,'#efcf9c',4);
       for(let k=-1;k<=1;k++)poly([[x+k*14-4,z-28],[x+k*14+4,z-28],[x+k*14+9,z+18],[x+k*14-9,z+18]],k?'#a74f68':'#e5ac94');
-    }else if(level===6 || level===7){
+    }else if(level===6){
+      g.fillStyle='#b79478';g.fillRect(x-17,z-22,34,44);
+      g.fillStyle='#28333d';g.fillRect(x-15,z-20,30,40);
+      ellipse(x,z-11,5,5,'#9eada7');
+      ellipse(x,z+7,11,11,'#94a69e');ellipse(x,z+7,8,8,'#424a50');
+      ellipse(x,z+7,4,4,'#b5b6a9');
+    }else if(level===7){
       line(x-12,z+20,x+4,z-7,'#232b39',8);
       ellipse(x+6,z-8,11,14,'#392f42',.5);ellipse(x+6,z-10,9,11,'#cf8992',.5);
       line(x+1,z-12,x+12,z-6,'#7a495a',2);
@@ -217,8 +230,7 @@ function drawTravellingScenery(){
     }else if(level===8 || level===2){
       line(x,374,x+spacing,374,'#8f6358',2);
       for(let a=0;a<3;a++)poly([[x+a*38,374],[x+a*38+9,387],[x+a*38+18,374]],'#eab48b');
-    }else if(level===9){
-      ellipse(x,370,10,10,'#6a475a');ellipse(x,389,16,14,'#6a475a');
+
     }
   }
   const edge=level===4?472:453;
