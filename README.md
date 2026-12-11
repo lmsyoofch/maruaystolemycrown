@@ -1,8 +1,6 @@
-# Maruay Stole My Crown! Birthday Encore
+# Maruay Stole My Crown! Ten-level chase
 
-To update the existing game, copy public/ into the existing repository and deploy through the same Vercel project. Keep its current Redis connection. The included api/leaderboard.js and vercel.json match the preceding release.
-
-Levels 1 to 5 use the existing Worldwide Top 20. Reaching the crown-drop window in Level 5 unlocks Play the encore on the result portrait. Levels 6 to 10 start with three hearts and their own score. Retry encore starts at Level 6. Play ranked game starts at Level 1.
+For an existing installation, copy public/ into the same repository and redeploy using the existing database. Lives, targets and points carry through Level 5 to Level 6. The leaderboard uses the original five-level score and drop bonus. Level 10 gives the final portrait.
 
 # Shared Top 20 update
 This is the complete game. Extract the ZIP and upload public/, api/ and vercel.json together at the repository root. In Vercel use the repository root as the project root.

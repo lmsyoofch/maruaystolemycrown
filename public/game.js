@@ -14,13 +14,9 @@ const levels=[
 ];
 const rankedLevels=levels.length;
 const totalTargets=8*rankedLevels;
-levels.push(...encoreStages);
-const isEncore=()=>level>=rankedLevels;
+levels.push(...laterStages);
+const pastCheckpoint=()=>level>=rankedLevels;
 const isFinalStage=()=>level===rankedLevels-1 || level===levels.length-1;
-let encoreUnlocked=false;
-function offerEncore(){
-  $('encorePhoto').hidden=$('encorePlay').hidden=!encoreUnlocked || isEncore();
-}
 let level=0, levelHits=0, lives=3, routeEnd=4350, speed=145, goal=2;
 const stage=()=>levels[level];
 function showLife(){
@@ -30,7 +26,7 @@ function showLife(){
 let reactionEmoji="", reactionUntil=0;
 let hitLabel=null;
 function setupLevel(){
-  hitLabel=null;
+  lastBonus=0;hitLabel=null;
   reactionUntil=0;
   const set=stage();speed=set.speed;goal=set.goal;routeEnd=set.time*speed;
   travel=levelHits=streak=vy=spin=angle=0; y=170;held=false;mode='chase';particles=[];
@@ -39,15 +35,17 @@ function setupLevel(){
     const base=target?[350,235,315,208,360,270,220,320][Math.floor(i/2)]+Math.random()*10:level===2?200+Math.random()*85:130+Math.random()*105;
     return {x:510+i*(routeEnd-550)/16,z:base,base,phase:Math.random()*6.28,type:target?'cannon':'light',hit:false};
   });
-  if(isEncore())prepareEncoreObjects();
+  if(pastCheckpoint())prepareStageObjects();
   $('levelName').textContent=(level+1)+'/'+levels.length+' · '+set.name;$('gate').hidden=true;
   $('tip').textContent=set.hint+' Collect '+goal+' of 8 '+set.target+'.';showLife();
 }
-function advance(){
-  points+=250;level++;
+function advance(checkpointMessage=''){
+  if(!checkpointMessage)points+=250;
+  level++;
   mode='gate';held=false;$('gate').hidden=false;
-  $('nextName').textContent='Next: '+stage().name;
-  $('brief').textContent='+250 points for clearing the level. '+stage().hint+' Collect '+stage().goal+' of 8 '+stage().target+'.';
+  $('nextName').textContent='Level '+(level+1)+' · '+stage().name;
+  $('nextLevel').textContent='Start Level '+(level+1)+' ▸';
+  $('brief').textContent=(checkpointMessage || '+250 points for clearing the level.')+' '+stage().hint+' Collect '+stage().goal+' of 8 '+stage().target+'.';
 }
 $('nextLevel').onclick=setupLevel;
 $('guide').ontoggle=$('ranks').ontoggle=()=>{held=false;};
@@ -74,7 +72,7 @@ function displayBoard(entries){
   rows.parentElement.hidden=!entries.length;
 }
 function recordRun(finish){
-  if(isEncore())return;
+  if(pastCheckpoint())return;
   loadBoard();
   const entry={player:playerName,score:points,cannons:pops,total:totalTargets,finish};
   board.push(entry);
@@ -114,14 +112,14 @@ $('rankNote').textContent='Loading worldwide scores…';
 syncScores();
 $('ranks').addEventListener('toggle',()=>{if($('ranks').open)syncScores()});
 function saveBest(){
-  if(isEncore())return;
+  if(pastCheckpoint())return;
   best=Math.max(best,points);
   try {localStorage.setItem('maruay-best-v1',String(best))} catch {}
 }
 function lose(reason,hint){
   mode='lost'; held=false; saveBest();recordRun('L'+(level+1)+' · '+reason);
   $('reason').textContent=reason;
-  $('recap').textContent=points+' points · '+pops+'/'+totalTargets+' targets'+(isEncore()?' · Encore':' · Best '+best);
+  $('recap').textContent=points+' points · '+pops+'/'+(pastCheckpoint()?80:totalTargets)+' targets'+(pastCheckpoint()?'':' · Best '+best);
   $('loss').hidden=false; $('cast').hidden=false; $('drop').hidden=true;
   $('tip').textContent=hint;
   lastBonus=0;result=reason;showFinalPhoto();
@@ -180,7 +178,8 @@ function bint(x,z){
   g.save();g.translate(x,z);
   const skin='#dfad94';
   // Heels peek out below the scalloped hem.
-  ellipse(-9,78,5,2.5,'#704454');ellipse(11,78,5,2.5,'#704454');
+  const stride=mode==='chase' && level>=2?Math.sin(travel/16):0;
+  ellipse(-9+stride*9,79+stride*3,5,2.5,'#704454');ellipse(11-stride*9,79-stride*3,5,2.5,'#704454');
   g.lineCap='round';g.lineJoin='round';
   line(-15,34,-21,48,skin,6);line(-21,48,-15,57,skin,5);
   ellipse(-15,57,3,4,skin,-.4);
@@ -210,19 +209,23 @@ function bint(x,z){
 function crownPos(){return {x:X+54*Math.sin(angle),z:y+18+54*Math.cos(angle)}}
 function burst(x,z){for(let i=0;i<52;i++)particles.push({x,z,vx:(Math.random()-.5)*300,vy:-50-Math.random()*205,c:['#ffd46b','#ff8caa','#68cbb6'][i%3],life:1+Math.random()})}
 function event(s){subtitle=s;notice=1.6;flash=.12}
-function startRun(startLevel){
-  encoreUnlocked=false;offerEncore();
-  $('retry').textContent=startLevel?'Retry encore':'Try again ▸';
-  $('again').textContent='Play ranked game';
-mode='chase';piano.currentTime=0;startSoundtrack();$('snap').textContent='📸 Game photo';playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=startLevel;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
+function startRun(){
+
+  $('retry').textContent='Start again ▸';
+  $('again').textContent='Play again';
+mode='chase';piano.currentTime=0;startSoundtrack();$('snap').textContent='📸 Game photo';playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=0;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
 function releaseCrown(){if(mode!=='aim'||$('guide').open||$('ranks').open)return;const p=crownPos();dropX=p.x;dropY=p.z;dropVX=54*Math.cos(angle)*spin;dropVY=Math.max(20,vy*.35);mode='drop';held=false;$('drop').hidden=true;$('tip').textContent='Camera ready…'}
-function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='photo';held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+(isEncore()?' encore points':' · Best '+best);$('again').hidden=$('cast').hidden=false;showFinalPhoto();}
+function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');if(level===rankedLevels-1){
+  advance('Crown checkpoint · '+result+' Your Top 20 score is '+points+'.');
+  return;
+}landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='photo';held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+(pastCheckpoint()?' points':' · Best '+best);$('again').hidden=$('cast').hidden=false;showFinalPhoto();}
 function update(dt){if($('album').open||$('snap').disabled||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim','drop'].includes(mode))return;t+=dt;flash-=dt;notice-=dt;
 vy=clamp(vy+(held?-490:380)*(level===4?.65:1)*dt,-220,220);y=clamp(y+vy*dt,65,318);if((y===65&&vy<0)||(y===318&&vy>0))vy=0;
 spin+=(-8*angle-1.1*spin+(held?2:-2)+Math.sin(t*4)*1.7)*dt;angle=clamp(angle+spin*dt,-1,1);
 if(mode==='chase'){
   const before=travel;
   travel+=speed*dt;
+  if(pastCheckpoint() && before<routeEnd/2 && travel>=routeEnd/2)event(stage().rush);
   if(level===6)guitarTick();
   if(before<routeEnd-speed*3 && travel>=routeEnd-speed*3 && levelHits>=goal)event(isFinalStage()?'3 SECONDS TO THE CROWN DROP':'Next level in 3 seconds!');
   const p=crownPos();
@@ -230,18 +233,21 @@ if(mode==='chase'){
     const x=o.x-travel;
     if(o.hit)continue;
     if(level>0 && level!==7 && o.type==='light')o.z=o.base+Math.sin(t*(level===2?2:1.5)+o.phase)*(level===2?48:36);
-    if(o.type==='light'&&Math.abs(x-X)<35&&(level===5?y<o.z+30:level===7?(o.hanging?y<o.z+30:y>o.z-30):level>=2?Math.abs(y-o.z)<34:y<o.z+20)){
+    if(level===9 && o.type==='light' && o.x>routeEnd/2)o.z=o.base+Math.sin(t*2.5+o.phase)*65;
+    if(pastCheckpoint() && o.type==='cannon' && o.x>routeEnd/2 && level!==8)
+      o.z=o.base+Math.sin(t*2.4+o.phase)*20;
+    if(o.type==='light'&&Math.abs(x-X)<35&&(level===5?(o.floor?y>o.z-30:y<o.z+30):level===7?(o.hanging?y<o.z+30:y>o.z-30):level>=2?Math.abs(y-o.z)<34:y<o.z+20)){
       o.hit=true;hitLamp();if(mode==='lost')return;
     }
     if(o.type==='cannon'){
-      if(Math.hypot(x-p.x,o.z-p.z)<42){o.hit=true;if(isEncore())collectEncoreTarget(o,x);else hitCannon(x,o.z)}
+      if(Math.hypot(x-p.x,o.z-p.z)<42){o.hit=true;if(pastCheckpoint())collectStageTarget(o,x);else hitCannon(x,o.z)}
       else if(x<X-100){o.hit=true;streak=0}
     }
   }
   if(travel>=routeEnd){
     if(levelHits<goal){lose('Target missed!', 'You collected '+levelHits+' of the '+goal+' required '+stage().target+'. '+stage().hint);return}
     if(!isFinalStage()){advance();return}
-    if(!isEncore())encoreUnlocked=true;
+    aimTime=6;
     points+=250;mode='aim';$('drop').hidden=false;
     $('tip').textContent='Drop now! Tap Drop the crown or press Enter before the 6 seconds run out.';
     playDropChirp();
@@ -251,13 +257,18 @@ if(mode==='chase'){
 else{headX=196+106*Math.sin(t*1.65);
 if(mode==='aim'){
   aimTime-=dt;
+  if(aimTime<=0 && level===rankedLevels-1){
+    saveBest();recordRun('L5 · Missed the curtain call!');
+    advance('Crown checkpoint · Time ran out. Your Top 20 score is '+points+'.');
+    $('drop').hidden=true;return;
+  }
   if(aimTime<=0){lose('Missed the curtain call!', 'You unlocked the stage. Next time, release the crown within the six-second window.');return}
 }
 if(mode==='drop'){dropVY+=560*dt;dropY+=dropVY*dt;dropX+=dropVX*dt;if(dropY>=396){finish();return}}}
 for(const p of particles){p.x+=p.vx*dt;p.z+=p.vy*dt;p.vy+=260*dt;p.life-=dt}particles=particles.filter(p=>p.life>0)}
 
 function background(){const grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,stage().sky[0]);grad.addColorStop(.65,stage().sky[1]);grad.addColorStop(1,stage().sky[2]);g.fillStyle=grad;g.fillRect(0,0,W,H);
-if(isEncore()){encoreBackdrop();return}
+if(pastCheckpoint()){stageBackdrop();return}
 if(level===3){
   // Low shelves sit beneath the flight path.
   for(let i=0;i<9;i++){
@@ -300,16 +311,17 @@ function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,42
   audience(58,302,364,44,levelHits);
   g.save();g.translate(311,273);g.scale(.85,.85);g.translate(-X,-y);bird();g.restore();
 }
-text(isEncore()?'BINT’S BIRTHDAY ENCORE':'BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+(isEncore()?' encore pts  ·  ':' points  ·  ')+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
+text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+(pastCheckpoint()?80:totalTargets)+' targets  ·  Landing +'+lastBonus,240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
 function showFinalPhoto(){
-  offerEncore();
-  if(isEncore())$('again').hidden=false;
+
+
   $('snap').textContent='📸 Open final portrait';
   drawResultCard();
   takePhoto();
 }
 function draw(){if(mode==='intro'){drawInvitation();return}if(mode==='photo'||mode==='lost'){drawResultCard();return}background();
-if(mode==='chase'||mode==='intro'){bint(77+Math.sin(t*4)*12,394+Math.sin(t*9)*5);for(const o of objs){let x=o.x-travel;if(x< -40||x>520)continue;if(isEncore()){encoreObject(o,x);continue}if(level>=3){
+if(level>=2)drawTravellingScenery();
+if(mode==='chase'||mode==='intro'){bint(77+Math.sin(t*4)*12,394+Math.sin(t*9)*5);for(const o of objs){let x=o.x-travel;if(x< -40||x>520)continue;if(pastCheckpoint()){stageObject(o,x);continue}if(level>=3){
   if(o.hit)continue;
   if(o.type==='light'){
     if(level===3){g.fillStyle='#af7051';g.fillRect(x-16,o.z-15,32,30);line(x-14,o.z-12,x+14,o.z+12,'#f8d29c',4)}
@@ -339,17 +351,11 @@ const remaining=Math.max(0,Math.ceil((routeEnd-travel)/speed));
 const status=mode==='chase'?(isFinalStage()?'Drop window':'Level end')+' in '+remaining+'s':mode==='aim'?'DROP NOW · '+Math.ceil(aimTime)+'s':'Crown away!';
 text(status,14,26,17);
 
-text(points+(isEncore()?' encore pts':' pts'),464,26,18,'#ffe194','right');
+text(points+' pts',464,26,18,'#ffe194','right');
 text(levelHits+'/'+goal+' '+stage().target+(levelHits>=goal?' · Goal met':''),15,55,12);
 text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(subtitle.startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
 function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-$('play').onclick=$('again').onclick=()=>startRun(0);
-$('retry').onclick=()=>startRun(isEncore()?rankedLevels:0);
-$('encorePlay').onclick=$('encorePhoto').onclick=()=>{
-  if(!encoreUnlocked || isEncore() || $('snap').disabled)return;
-  if($('booth').open)$('booth').close();
-  startRun(rankedLevels);
-};
+$('play').onclick=$('again').onclick=$('retry').onclick=startRun;
 $('drop').onclick=releaseCrown;
 canvas.onpointerdown=e=>{
   if(!e.isPrimary || !['chase','aim'].includes(mode))return;
