@@ -357,9 +357,21 @@ text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fi
 function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(mode!=='photo'&&mode!=='lost'&&mode!=='gate')draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 const nicknameKey='maruay-public-nickname';
 try{$('alias').value=localStorage.getItem(nicknameKey)||''}catch{}
+function positionNamePrompt(){
+  const view=window.visualViewport;
+  if(!view)return;
+  const style=$('namePrompt').style;
+  style.setProperty('--name-mid',(view.offsetTop+view.height/2)+'px');
+  style.setProperty('--name-height',view.height+'px');
+}
+for(const type of ['resize','scroll']){
+  window.visualViewport?.addEventListener(type,()=>{if($('namePrompt').open)positionNamePrompt()});
+}
+$('closeName').onclick=()=>$('namePrompt').close();
 function promptForName(){
   if($('namePrompt').open)return;
   $('runName').value=$('alias').value;
+  positionNamePrompt();
   $('namePrompt').showModal();
 }
 function launchWithName(name){

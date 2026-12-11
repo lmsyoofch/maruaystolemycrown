@@ -52,12 +52,17 @@ body{min-height:100vh;min-height:100dvh}
   @keyframes drop-glow {to {box-shadow:0 0 0 5px #ffd07085,0 0 18px #ffd070}}
 }
 
-#namePrompt {width:min(90vw,360px);max-height:85dvh;overflow:auto;padding:22px;border:2px solid #dfbb82;border-radius:18px;background:#fff1d7;color:#492f3b}
-#namePrompt::backdrop {background:#0b222cd9}
-#nameForm {display:grid;gap:12px}
-#nameForm h2 {margin:0;font:italic bold 27px/1.1 Georgia}
-#nameForm p {margin:0;line-height:1.4}
-#nameForm label {padding:0;border:0;background:none;color:inherit;font:600 15px system-ui}
-#runName {position:static;width:100%;height:auto;opacity:1;cursor:text;padding:11px;font:16px system-ui;background:white;color:#342731;border:1px solid #967f80;border-radius:8px}
-#nameForm button {min-height:44px}
+
+#namePrompt {position:fixed;inset:auto;top:var(--name-mid,50%);left:50%;transform:translate(-50%,-50%);margin:0;width:min(19rem,calc(100vw - 24px));max-height:calc(var(--name-height,100dvh) - 16px);overflow:auto;overscroll-behavior:contain;padding:10px 14px 14px;border:1px solid #dfbb82;border-radius:14px;background:#fff1d7;color:#492f3b}
+#namePrompt::backdrop {background:#0b222cbf}
+#nameForm {display:grid;gap:8px}
+.name-heading,.name-actions {display:flex;align-items:center;gap:6px}
+.name-heading {justify-content:space-between}
+#nameTitle {margin:0;font:italic bold 22px/1.1 Georgia}
+#nameTitle label {padding:0;border:0;background:none;color:inherit;font:inherit}
+#nameHelp {margin:0;font:14px/1.3 system-ui}
+#closeName {padding:0;width:44px;height:44px;border:0;background:transparent;color:#623648;font:26px/1 system-ui}
+#runName {position:static;width:100%;height:40px;opacity:1;cursor:text;padding:8px;font:16px system-ui;background:white;color:#342731;border:1px solid #967f80;border-radius:8px}
+.name-actions {flex-wrap:wrap}
+.name-actions button {flex:1 0 auto;min-height:44px;padding:6px 10px;font:600 14px system-ui}
 #useMaruay {background:transparent;color:#623648}
