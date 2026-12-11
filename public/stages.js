@@ -1,6 +1,6 @@
 // Stage artwork and mechanics. Coordinates use the same 480 × 530 stage as the ranked game.
 const laterStages = [
-  {name:'Bint’s Dressing Room', target:'rings', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Swing the crown through Bint’s gold rings. Dive under hanging clothes. After halfway, climb over floor racks too.'},
+  {name:'Bint’s Dressing Room', target:'lipsticks', goal:5, time:32, speed:155, sky:['#392034','#86536c','#efbd95'], rush:'Floor racks ahead · climb over them!', hint:'Catch Bint’s red lipsticks with the crown. Dive under hanging clothes. After halfway, climb over floor racks too.'},
   {name:'Bint’s First Guitar Lesson', target:'picks', goal:5, time:32, speed:160, sky:['#203547','#436477','#dda579'], rush:'Moving picks · follow the beat!', hint:'Catch the gold guitar picks and avoid microphones. Picks sway after halfway. Catch one on the beat for +50.'},
   {name:'Bint’s Fanmeet Photo Call', target:'photos', goal:5, time:36, speed:165, sky:['#263447','#70465e','#d39c91'], rush:'Moving frames · follow the gold corners!', hint:'Guide the crown inside each gold camera frame to snap a photo. Keep Maruay clear of the microphones.'},
   {name:'The Spicy Som Tam Sprint', target:'ingredients', goal:6, time:38, speed:168, sky:['#43332c','#a75d42','#e8b46d'], rush:'Hot kitchen · wrong orders cost a heart!', hint:'Wrong orders reset your combo and cost a heart after halfway. Follow the recipe above. Choose lime or chilli from each pair with your crown.'},
@@ -117,9 +117,11 @@ function stageObject(o,x){
     return;
   }
   if(level===5){
-    g.beginPath();g.ellipse(x,z+3,13,14,0,0,Math.PI*2);
-    g.strokeStyle='#ffcf65';g.lineWidth=5;g.stroke();
-    poly([[x-7,z-13],[x-3,z-18],[x+4,z-18],[x+8,z-13],[x,z-7]],'#fff1ac');
+    g.save();g.translate(x,z);g.rotate(.22);
+    g.fillStyle='#302332';g.fillRect(-9,1,18,20);
+    g.fillStyle='#ecca82';g.fillRect(-8,-5,16,9);
+    poly([[-6,-5],[-6,-16],[2,-25],[5,-24],[6,-20],[6,-5]],'#f73553');
+    line(-4,-15,2,-21,'#ffb1ae',2);g.restore();
   }else if(level===6){
     if(onGuitarBeat())ellipse(x,z,24,24,'#ffdf8366');
     poly([[x-14,z-10],[x,z-15],[x+14,z-10],[x+10,z+4],[x,z+16],[x-10,z+4]],'#ffe0a1');
@@ -142,9 +144,7 @@ function drawTravellingScenery(){
   g.save();
   const spacing=142, offset=(travel*.24)%spacing;
   for(let x=-offset;x<W+spacing;x+=spacing){
-    if(level===4){
-      ellipse(x,212,16,16,'#746785');ellipse(x,212,28,3,'#ac91a0',-.3);
-    }else if(level===3 || level===5){
+    if(level===3 || level===5){
       g.fillStyle=level===3?'#37685f':'#664555';g.fillRect(x,384,6,57);
     }else if(level===6){
       for(let fret=0;fret<3;fret++)line(x+fret*44,376,x+fret*44+2,424,'#b69d7e',2);
@@ -154,7 +154,7 @@ function drawTravellingScenery(){
     }else if(level===8 || level===2){
       line(x,374,x+spacing,374,'#8f6358',2);
       for(let a=0;a<3;a++)poly([[x+a*38,374],[x+a*38+9,387],[x+a*38+18,374]],'#eab48b');
-    }else{
+    }else if(level===9){
       ellipse(x,370,10,10,'#6a475a');ellipse(x,389,16,14,'#6a475a');
     }
   }
@@ -166,4 +166,28 @@ function drawTravellingScenery(){
     if(level===4)ellipse(x+21,edge+32,12,4,'#55556b',-.15);
   }
   g.restore();
+}
+
+// Landmarks pass once per flight with open sky between them.
+function drawDistantPlanet(distance){
+  const drift=distance*.22;
+  const worlds=[[360,147],[1030,170],[1690,125]];
+  worlds.forEach(([origin,z],i)=>{
+    const x=origin-drift;
+    if(x< -55 || x>W+55)return;
+    g.save();g.translate(x,z);
+    if(i===0){
+      ellipse(0,0,29,24,'#ab758b');
+      g.beginPath();g.ellipse(0,0,48,7,-.32,0,Math.PI*2);
+      g.strokeStyle='#dfb58d';g.lineWidth=3;g.stroke();
+    }else if(i===1){
+      g.beginPath();g.arc(0,0,24,0,Math.PI*2);g.clip();
+      ellipse(0,0,24,24,'#9bcac4');ellipse(10,-5,24,24,'#344857');
+    }else{
+      ellipse(0,0,33,21,'#b98f77');
+      g.beginPath();g.ellipse(0,0,33,21,0,0,Math.PI*2);g.clip();
+      for(const y of [-10,2,13])line(-35,y-4,35,y+4,'#ddbc8d',3);
+    }
+    g.restore();
+  });
 }

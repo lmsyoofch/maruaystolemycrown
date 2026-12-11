@@ -293,7 +293,7 @@ if(level===4){
     line(px,pz,x,z,'#9c8259',1);
     ellipse(x,z,2.2,2.2,'#ead19a');
   }
-  ellipse(376,126,44,42,'#ad788d');ellipse(376,126,67,6,'#e6b28c',-.3);
+  drawDistantPlanet(travel);
   return;
 }
 if(level===1)ellipse(382,113,32,32,'#f6e2b0');if(level===2){for(let i=0;i<9;i++)poly([[i*60,88],[i*60+17,110],[i*60+33,88]],i%2?'#ffbc86':'#e78fa6')}for(let i=0;i<13;i++){let x=(i*79-travel*.18)%550;if(x<0)x+=550;ellipse(x,50+((i*47)%140),2,2,'#ffe6a4')}for(let i=0;i<7;i++){let x=(i*133-travel*.33)%800;if(x<0)x+=800;poly([[x-120,395],[x-35,246+(i%3)*24],[x+50,395]],'#345a62')}g.fillStyle='#924f58';g.fillRect(0,454,W,76);for(let i=0;i<9;i++)line((i*88-travel*.6%88)-82,530,i*88-travel*.6%88,454,'#c78073',2);line(0,455,W,455,'#edc48b',5)}
