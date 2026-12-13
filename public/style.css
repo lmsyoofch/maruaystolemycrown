@@ -193,3 +193,58 @@ main:has(#again:not([hidden])) .board #stage{
   }
   main:has(#again:not([hidden])) footer{margin-top:0}
 }
+
+/* Bint’s photo editor */
+#cast{background:transparent;color:#ffe7ba}
+.cameo{height:52px;transform:none;background-size:106.54%;background-position:78.57% 64.29%}
+#faceEditor{
+  --gold:#f6cf89;
+  width:min(92vw,378px);max-width:calc(100vw - 18px);
+  max-height:calc(100svh - 24px);max-height:calc(100dvh - 24px);
+  overflow:auto;overscroll-behavior:contain;
+  padding:14px 17px 16px;border:1px solid #cfa977;border-radius:20px;
+  background:linear-gradient(150deg,#21474b,#122e34 60%);color:#fff1d4;
+  text-align:center;box-shadow:0 12px 50px #02101266;
+  -webkit-user-select:none;user-select:none
+}
+#faceEditor::backdrop{background:#071a22da}
+html:has(#faceEditor[open]){overflow:hidden}
+#faceEditor button{font-size:14px;min-height:42px;padding:8px 14px;touch-action:manipulation}
+#faceEditor button:active{filter:brightness(.9)}
+#faceEditor button:disabled{opacity:.5;cursor:default}
+#faceEditor .quiet{background:#22474b;border-color:#779a95;color:#fff1d4}
+#faceEditor :focus-visible,#cast:focus-visible{outline:3px solid #ffb9cc;outline-offset:3px}
+.faceHead,.faceActions,.faceScale{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#faceEditor h2{margin:0;color:#ffe2a1;font-size:clamp(21px,6.4vw,27px);line-height:1.1}
+#faceEditor #faceCancel{padding:6px 11px;min-height:38px;font-size:13px}
+.faceMat{position:relative;padding:15px 0;margin:1px 0;background:radial-gradient(ellipse,#fcc67720,transparent 68%)}
+.faceMat:before,.faceMat:after{content:"✦";position:absolute;top:43%;left:4%;color:#e8bb72;font-size:19px;pointer-events:none}
+.faceMat:after{left:auto;right:4%}
+#facePreview{display:block;width:min(69%,35svh,216px);height:auto;aspect-ratio:1;margin:auto;border-radius:50%;
+  outline:2px solid var(--gold);box-shadow:0 0 0 5px #142f33,0 0 0 6px #bb9966;
+  background:#563e48;touch-action:none;-webkit-touch-callout:none}
+#facePreview.draggable{cursor:grab}
+#facePreview.draggable:active{cursor:grabbing}
+#faceEditor #faceChoose{display:inline-flex;align-items:center;gap:7px;background:#69354b;border-color:#d99ba5;color:#fff5df}
+#faceHelp{margin:10px auto 2px;font-size:14px;line-height:1.4;color:#ffeacc;text-wrap:balance}
+#faceEditor label{border:0;padding:0;border-radius:0;font-size:14px}
+#faceZoom{position:static;opacity:1;flex:1;min-width:0;height:38px;accent-color:var(--gold);margin:0 4px;touch-action:pan-y}
+#faceAmount{min-width:3em;color:#ffdf9a;font:600 14px system-ui;font-variant-numeric:tabular-nums}
+#faceEditor #faceReset{background:none;border:0;border-radius:4px;color:#ffe2a1;padding:4px 10px;min-height:32px;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.faceActions{margin-top:12px;padding-top:13px;border-top:1px solid #92b3ad57}
+#faceEditor .faceActions button{flex:1;min-height:44px;padding-inline:5px;white-space:nowrap}
+@media(max-height:560px),(max-width:340px){
+  #faceEditor{padding:10px 12px}
+  #faceEditor button{font-size:13px}
+  .faceActions{margin-top:6px;padding-top:8px}
+  #facePreview{width:min(65%,30svh)}
+  #faceHelp{margin:6px auto 0;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #faceEditor[open]{width:min(95vw,650px);display:grid;grid-template-columns:38% 1fr;align-items:center;column-gap:16px}
+  .faceHead{grid-column:1/-1}
+  .faceMat{grid-row:2/6;grid-column:1}
+  #facePreview{width:min(86%,50svh)}
+  .faceMat:before,.faceMat:after{display:none}
+  #faceChoose{justify-self:center;margin-top:5px}
+}

@@ -158,7 +158,7 @@ const lightFace=new Image(), confettiFace=new Image();
 lightFace.src='sad-reaction.jpg';
 confettiFace.src='confetti-reaction.jpg';
 function activeFace(){
-  if(t>=reactionUntil)return null;
+  if(custom||t>=reactionUntil)return null;
   return reactionEmoji==='😱'?lightFace:confettiFace;
 }
 // Square crops in source pixels keep the eyes and mouth visible at game size.
@@ -340,7 +340,7 @@ function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,42
   drawPair(1);
   g.restore();
 }else{
-  portrait(240,222,86,mode==='lost'||(mode==='photo'&&lastBonus===0)?lightFace:null);
+  portrait(240,222,86,!custom&&(mode==='lost'||(mode==='photo'&&lastBonus===0))?lightFace:null);
   if(lastBonus>0 && level!==9)crown(240+landingOffset,153,landingTilt,1.8);
 }
 text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
@@ -463,17 +463,132 @@ function drawInvitation(){
   g.save();g.translate(-X,-y);bird();g.restore();
   g.restore();
 }
-async function chooseFace(e){
-  const input=e.target,f=input.files[0];if(!f)return;
-  const url=URL.createObjectURL(f),img=new Image();img.src=url;
-  try{
-    await img.decode();custom=img;
+// Keep the source for re-editing. Only the confirmed square is used in the game.
+(()=>{
+  const dialog=$('faceEditor'),preview=$('facePreview'),pen=preview.getContext('2d');
+  const zoom=$('faceZoom'),apply=$('faceApply'),help=$('faceHelp');
+  const size=preview.width,pointers=new Map();
+  let saved=null,draft=null,revision=0,busy=false;
+  function paint(){
+    const img=draft?.image||face;
+    if(!img.naturalWidth)return;
+    let crop=memeCrops.get(face);
+    if(draft){
+      const side=Math.min(img.naturalWidth,img.naturalHeight)/draft.scale;
+      draft.cx=clamp(draft.cx,side/2,img.naturalWidth-side/2);
+      draft.cy=clamp(draft.cy,side/2,img.naturalHeight-side/2);
+      crop=[draft.cx-side/2,draft.cy-side/2,side];
+      zoom.value=draft.scale;
+      $('faceAmount').value=draft.scale.toFixed(1)+'×';
+      zoom.setAttribute('aria-valuetext',Math.round(draft.scale*100)+'%');
+    }
+    pen.fillStyle='#be806e';pen.fillRect(0,0,size,size);
+    pen.imageSmoothingQuality='high';
+    pen.drawImage(img,...crop,crop[2],0,0,size,size);
+  }
+  function setBusy(value){
+    busy=value;
+    apply.disabled=zoom.disabled=$('faceReset').disabled=value;
+    pointers.clear();
+  }
+  function edit(value){
+    setBusy(false);
+    draft=value?{...value}:null;
+    $('faceTools').hidden=dialog.querySelector('.faceActions').hidden=!draft;
+    $('faceOriginal').disabled=!draft&&!saved;
+    preview.tabIndex=draft?0:-1;
+    preview.classList.toggle('draggable',!!draft);
+    help.textContent=draft?'Pinch or use the slider to zoom. Drag to centre your face.':'Choose a photo to make your own meme. It stays on this device.';
+    paint();
+  }
+  function centred(image){
+    return {image,scale:1,cx:image.naturalWidth/2,cy:image.naturalHeight/2};
+  }
+  $('cast').onclick=()=>{
+    revision++;held=false;edit(saved);dialog.showModal();dialog.scrollTop=0;
+  };
+  face.addEventListener('load',()=>{if(dialog.open&&!draft)paint()});
+  dialog.onclose=()=>{
+    if(dialog.open)return;
+    revision++;pointers.clear();draft=null;
+    $('file').value='';pen.clearRect(0,0,size,size);
+  };
+  $('faceCancel').onclick=()=>dialog.close();
+  $('faceChoose').onclick=()=>$('file').click();
+  $('file').onchange=async e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    e.target.value='';
+    const request=++revision,img=new Image(),url=URL.createObjectURL(file);
+    setBusy(true);help.textContent='Opening photo…';
+    try{
+      img.src=url;await img.decode();
+      if(!img.naturalWidth||!img.naturalHeight)throw Error();
+      if(request===revision&&dialog.open)edit(centred(img));
+    }catch{
+      if(request===revision&&dialog.open){
+        setBusy(false);help.textContent='Couldn’t open this photo. Try a JPEG or PNG.';
+      }
+    }finally{URL.revokeObjectURL(url)}
+  };
+  $('faceReset').onclick=()=>edit(centred(draft.image));
+  zoom.oninput=()=>{if(draft&&!busy){draft.scale=Number(zoom.value);paint()}};
+  function gesture(){
+    const [a,b=a]=pointers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.hypot(b.x-a.x,b.y-a.y)};
+  }
+  preview.onpointerdown=e=>{
+    if(!draft||busy||pointers.size>=2||e.button!==0)return;
+    e.preventDefault();preview.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  };
+  preview.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const before=gesture(),r=preview.getBoundingClientRect();
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const after=gesture(),unit=Math.min(draft.image.naturalWidth,draft.image.naturalHeight)/r.width;
+    const old=draft.scale;
+    if(before.span>1&&after.span>1)draft.scale=clamp(old*after.span/before.span,1,4);
+    // Keep the same source point under the centre of the two fingers.
+    for(const [axis,mid] of [['x',r.left+r.width/2],['y',r.top+r.height/2]]){
+      draft['c'+axis]+=unit*((before[axis]-mid)/old-(after[axis]-mid)/draft.scale);
+    }
+    paint();
+  };
+  preview.onlostpointercapture=preview.onpointerup=preview.onpointercancel=e=>pointers.delete(e.pointerId);
+  preview.oncontextmenu=e=>e.preventDefault();
+  preview.onkeydown=e=>{
+    const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!draft||!delta||busy)return;
+    e.preventDefault();
+    const step=Math.min(draft.image.naturalWidth,draft.image.naturalHeight)/draft.scale*(e.shiftKey ? .1 : .02);
+    draft.cx-=step*delta[0];draft.cy-=step*delta[1];paint();
+  };
+  function confirmFace(img){
+    custom=img;saved=img?{...draft}:null;
+    const cameo=document.querySelector('.cameo'),loss=document.querySelector('#loss img');
+    cameo.style.backgroundImage=img?'url("'+img.src+'")':'';
+    cameo.style.backgroundSize=img?'cover':'';
+    loss.src=img?img.src:'sad-reaction.jpg';
+    loss.alt=img?'Your meme face':'Bint crying';
     if(mode==='photo'||mode==='lost')drawResultCard();
-    $('tip').textContent='Face ready. Tap Take a game photo to see your picture.';
-  }catch{$('tip').textContent='This photo could not be opened. Choose a JPG or PNG.'}
-  finally{URL.revokeObjectURL(url);input.value=''}
-}
-$('file').onchange=chooseFace;
+    dialog.close();
+  }
+  $('faceOriginal').onclick=()=>confirmFace(null);
+  apply.onclick=async()=>{
+    if(!draft){confirmFace(null);return}
+    const request=++revision,img=new Image();
+    setBusy(true);
+    try{
+      img.src=preview.toDataURL('image/png');await img.decode();
+      if(request===revision&&dialog.open)confirmFace(img);
+    }catch{
+      if(request===revision&&dialog.open){
+        setBusy(false);help.textContent='Couldn’t apply this photo. Please try another one.';
+      }
+    }
+  };
+})();
 let photoFile=null,photoURL='';
 function homePostcard(){
   const sheet=document.createElement('canvas');sheet.width=W*renderScale;sheet.height=H*renderScale;
@@ -484,7 +599,8 @@ function homePostcard(){
   if(img.naturalWidth){
     const side=Math.min(img.naturalWidth,img.naturalHeight);
     ctx.save();ctx.beginPath();ctx.arc(211,198,90,0,Math.PI*2);ctx.clip();
-    ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,121,108,180,180);ctx.restore();
+    const crop=memeCrops.get(img)||[0,0,side];
+    ctx.drawImage(img,...crop,crop[2],121,108,180,180);ctx.restore();
   }
   ctx.fillStyle='#613648';ctx.textAlign='center';ctx.font='italic bold 37px Georgia';ctx.fillText('Happy 33rd, Bint!',240,420);
   ctx.font='18px Georgia';ctx.fillText('With love (and your crown), Maruay',240,460);return sheet;
