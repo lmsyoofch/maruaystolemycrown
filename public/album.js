@@ -22,23 +22,25 @@ async function refreshAlbum(){
     list.replaceChildren();
     for(const photo of photos.reverse()){
       const button=document.createElement('button');
-      button.textContent=photo.title+' · '+new Date(photo.created).toLocaleString('en-GB');
-      button.onclick=()=>displayPhoto(photo).catch(()=>{status.textContent='This picture could not be opened.'});
+      button.textContent=tr(photo.title)+' · '+new Date(photo.created).toLocaleString(maruayLanguage.locale());
+      button.onclick=()=>displayPhoto(photo).catch(()=>{showLabel(status,'This picture could not be opened.')});
       list.append(button);
     }
-    status.textContent=photos.length?'Save any earlier pictures you want to keep before clearing these copies.':'New game photos appear here after capture.';
-  }catch{status.textContent='This browser could not open the photo gallery.'}
+    showLabel(status,photos.length?'Save any earlier pictures you want to keep before clearing these copies.':'New game photos appear here after capture.');
+  }catch{showLabel(status,'This browser could not open the photo gallery.')}
 }
 document.getElementById('album').ontoggle=()=>{if(document.getElementById('album').open)refreshAlbum()};
 
 document.getElementById('clearAlbum').onclick=async()=>{
-  if(!confirm('Clear all earlier browser copies? Save the photos you want to keep first.'))return;
+  if(!confirm(tr('Clear all earlier browser copies? Save the photos you want to keep first.')))return;
   try{
     const db=await photoDatabase();
     const tx=db.transaction('pictures','readwrite');
     tx.oncomplete=()=>refreshAlbum();
-    tx.onabort=()=>document.getElementById('albumStatus').textContent='Could not clear earlier photos.';
+    tx.onabort=()=>showLabel(document.getElementById('albumStatus'),'Could not clear earlier photos.');
     tx.objectStore('pictures').clear();
-  }catch{document.getElementById('albumStatus').textContent='Could not clear earlier photos.'}
+  }catch{showLabel(document.getElementById('albumStatus'),'Could not clear earlier photos.')}
 };
 refreshAlbum();
+
+window.addEventListener('maruaylanguage',()=>{if(!document.getElementById('album').hidden)refreshAlbum()});

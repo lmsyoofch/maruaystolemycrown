@@ -44,11 +44,11 @@ function collectStageTarget(o,x){
     if(o.ingredient!==nextIngredient()){
       if(travel>=routeEnd/2){hitLamp();if(mode==='lost')return;}
       reactionEmoji='🥳';reactionUntil=t+1.5;streak=0;
-      event((travel>=routeEnd/2?'−1 LIFE · Need ':'Still need ')+nextIngredient());return;
+      event([travel>=routeEnd/2?'−1 LIFE · Need {0}':'Still need {0}',nextIngredient()]);return;
     }
   }
   hitCannon(x,o.z);
-  if(level===7)event('Snap! '+levelHits+' photos'+(levelHits>=goal?' · Goal met!':''));
+  if(level===7)event(['{0}{1}',['Snap! {0} photos',levelHits],levelHits>=goal?' · Goal met!':'']);
   if(level===6 && onGuitarBeat()){
     points+=50;hitLabel.label='+'+(Number(hitLabel.label)+50);event('On the beat! +50 bonus');
   }

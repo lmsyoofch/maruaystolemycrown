@@ -248,3 +248,65 @@ html:has(#faceEditor[open]){overflow:hidden}
   .faceMat:before,.faceMat:after{display:none}
   #faceChoose{justify-self:center;margin-top:5px}
 }
+
+/* Localised labels and compact language picker */
+header{gap:5px}
+header .arcade-brand{gap:1px 7px;line-height:1.23;letter-spacing:.055em}
+header .arcade-brand span{white-space:nowrap}
+#music,#language{flex:none;min-height:36px;white-space:nowrap;padding:6px 9px;font:700 14px/1.2 system-ui}
+#language{margin-left:auto;display:flex;gap:5px;align-items:center;justify-content:center;background:#193b40;color:#ffe3ae;border-color:#bda474;min-width:44px}
+#languages{width:min(90vw,330px);padding:16px;border:2px solid #dfbb82;border-radius:18px;background:#123037;color:#fff1cf}
+#languages::backdrop{background:#071c23cf}
+#languages div{display:flex;align-items:center;justify-content:space-between}
+#languages h2{margin:0;font-size:24px}
+#languages .dismiss{padding:0;width:38px;height:38px;color:#ffe3ae;background:#29454a;font:24px/1 system-ui}
+#languages button[lang]{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;margin-top:10px;border-radius:12px;background:#1b4248;color:#fff1cf;border-color:#72938e;font:650 16px/1.4 system-ui}
+#languages button[aria-pressed=true]{background:#f6cf89;color:#242c2e;border-color:#edc07c}
+#languages button[aria-pressed=true]::after{content:'✓'}
+#language:focus-visible,#languages button:focus-visible{outline:3px solid #ffb9cc;outline-offset:2px}
+#life{white-space:nowrap;flex:none;font-size:clamp(13px,3.65vw,16px);padding-inline:6px}
+#levelName{line-height:1.25;text-wrap:balance}
+.hud,.game-tools{min-width:0}
+#tip{font-size:clamp(14px,3.85vw,16px);text-wrap:pretty}
+html:not(:lang(en)) :is(header,.postmark,footer,h1,h2,#faceTitle,#nameTitle,.invitation p,.signature){font-family:system-ui,sans-serif;font-style:normal;letter-spacing:0;line-height:1.38}
+html:not(:lang(en)) .game-tools summary{line-height:1.35}
+html:not(:lang(en)) .invitation p{font-size:clamp(15px,4.1vw,17px);margin:5px 0}
+html:not(:lang(en)) .invitation h2{font-size:clamp(22px,6vw,30px);margin:3px 0}
+html:not(:lang(en)) .signature{font-size:clamp(16px,4.4vw,20px)}
+html:not(:lang(en)) .postmark{font-size:13px}
+html:not(:lang(en)) .arcade-brand span,html:not(:lang(en)) footer{font-size:13px}
+html:not(:lang(en)) .cameo{width:46px;height:46px;top:10px;right:11px}
+html:not(:lang(en)) #ranks td,html:not(:lang(en)) #ranks th{line-height:1.45}
+html:not(:lang(en)) :is(#tip,#guide p){line-height:1.48}
+html:not(:lang(en)) :is(#gate,#loss) h2{line-height:1.36}
+html:not(:lang(en)) #faceEditor .faceActions button{white-space:normal}
+label[for=practiceLevel]{display:flex!important;align-items:center;gap:7px;font-size:14px;white-space:nowrap;flex:none}
+#practiceLevel{flex:1;min-width:0;color:#152932;background:#fff1d7;border:0;border-radius:8px;text-overflow:ellipsis}
+main:has(#practiceLevel) #intro:not([hidden]){min-height:0;padding-top:68px}
+main:has(#practiceLevel) .board:has(#intro:not([hidden])){min-height:min-content}
+main:has(#practiceLevel) .invitation button{font-size:14px;padding:9px 10px;margin-top:2px}
+@media(max-width:600px){
+ h1{white-space:nowrap;font-size:min(6.45vw,32px)}
+ html:not(:lang(en)) h1{font-size:min(6.15vw,31px)}
+ .invitation .cameo{width:44px;height:44px;right:10px;top:10px}
+ .postmark,.invitation h2{padding-right:45px}
+ .invitation .postmark{letter-spacing:.05em}
+ header .arcade-brand{flex-direction:column}
+ .game-version{font-size:11px}
+ #levelName{font-size:clamp(13px,3.6vw,15px)}
+ #intro .signature{margin-bottom:5px}
+ #intro .invitation{padding:10px 12px}
+ .game-tools #ranks summary,.game-tools #guide summary{padding:8px}
+ #tapMaruay{max-width:66%}
+ #booth .photoActions>*{font-size:15px}
+}
+@media(max-width:366px){
+ #language svg{display:none}
+ #language,#music{padding-inline:7px;font-size:13px}
+ header .arcade-brand span{font-size:10px}
+ .game-tools summary{font-size:14px}
+ .hud{padding:4px}
+ #life{padding:4px}
+ .game-tools #ranks table{margin:0 6px;width:calc(100% - 12px)}
+ main:has(#practiceLevel) .invitation button{font-size:13px;padding:8px}
+}

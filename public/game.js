@@ -20,12 +20,13 @@ const isFinalStage=()=>level===levels.length-1;
 let level=0, levelHits=0, lives=3, routeEnd=4350, speed=145, goal=2;
 const stage=()=>levels[level];
 function showLife(){
-  $('life').textContent='Lives '+'♥'.repeat(lives)+'♡'.repeat(3-lives)+' '+lives+'/3';
+  showLabel($('life'),['{0} {1} {2}/3','Lives','♥'.repeat(lives)+'♡'.repeat(3-lives),lives]);
   $('life').style.color=lives<=1?'#ff9eaa':'#ffccd4';
 }
 let reactionEmoji="", reactionUntil=0;
 let hitLabel=null;
 function setupLevel(){
+  $('stage').focus({preventScroll:true});
   lastBonus=0;hitLabel=null;
   reactionUntil=0;
   const set=stage();speed=set.speed;goal=set.goal;routeEnd=set.time*speed;
@@ -36,8 +37,8 @@ function setupLevel(){
     return {x:510+i*(routeEnd-550)/16,z:base,base,phase:Math.random()*6.28,type:target?'cannon':'light',hit:false};
   });
   if(pastCheckpoint())prepareStageObjects();
-  $('levelName').textContent=(level+1)+'/'+levels.length+' · '+set.name;$('gate').hidden=true;
-  $('tip').textContent=set.playHint || set.hint+' Collect '+goal+' of 8 '+set.target+'.';showLife();
+  showLabel($('levelName'),['{0}/{1} · {2}',level+1,levels.length,set.name]);$('gate').hidden=true;
+  showLabel($('tip'),set.playHint || ['{0} Collect {1} of 8 {2}.',set.hint,goal,set.target]);showLife();
 }
 function clearLevel(){
   points+=250;
@@ -48,9 +49,9 @@ function advance(){
   clearLevel();
   level++;
   mode='gate';held=false;$('gate').hidden=false;
-  $('nextName').textContent='Level '+(level+1)+' · '+stage().name;
-  $('nextLevel').textContent='Start Level '+(level+1)+' ▸';
-  $('brief').textContent=points+' points · Next goal: '+stage().goal+' of 8 '+stage().target+'.';
+  showLabel($('nextName'),['Level {0} · {1}',level+1,stage().name]);
+  showLabel($('nextLevel'),['Start Level {0} ▸',level+1]);
+  showLabel($('brief'),['{0} points · Next goal: {1} of 8 {2}.',points,stage().goal,stage().target]);
 }
 $('nextLevel').onclick=setupLevel;
 $('guide').ontoggle=$('ranks').ontoggle=()=>{held=false;};
@@ -64,12 +65,14 @@ function loadBoard(){
     if(Array.isArray(stored)) board=stored.filter(r=>r && typeof r.player==='string' && Number.isFinite(r.score)).slice(0,20);
   } catch {}
 }
+let shownRuns=[];
 function displayBoard(entries){
+  shownRuns=entries;
   const rows=$('rows');
   rows.replaceChildren();
   entries.forEach((run,index)=>{
     const row=document.createElement('tr');
-    for(const value of [index+1,run.player,run.score,run.cannons+'/'+(run.total||6),run.finish]){
+    for(const value of [index+1,run.player,run.score,run.cannons+'/'+(run.total||6),maruayLanguage.finishLabel(run.finish)]){
       const cell=document.createElement('td');cell.textContent=value;row.append(cell);
     }
     rows.append(row);
@@ -102,19 +105,19 @@ async function syncScores(entry){
     const data=await response.json();
     if(entry)failedPost=false;
     if(request!==refreshNumber)return;
-    $('ranks').querySelector('caption').textContent='Worldwide Top 20';
+    showLabel($('ranks').querySelector('caption'),'Worldwide Top 20');
     displayBoard(data.runs);
-    $('rankNote').textContent=failedPost?'Your last score could not be posted.':data.runs.length?'Highest score first.':'Be the first to finish a run!';
+    showLabel($('rankNote'),failedPost?'Your last score could not be posted.':data.runs.length?'Highest score first.':'Be the first to finish a run!');
   }catch{
     if(entry)failedPost=true;
     if(request!==refreshNumber)return;
     displayBoard(board);
-    $('ranks').querySelector('caption').textContent='Scores on this device';
-    $('rankNote').textContent='Worldwide scores unavailable. Showing this device’s results.';
+    showLabel($('ranks').querySelector('caption'),'Scores on this device');
+    showLabel($('rankNote'),'Worldwide scores unavailable. Showing this device’s results.');
   }finally{if(entry)pending--;}
 }
 loadBoard();
-$('rankNote').textContent='Loading worldwide scores…';
+showLabel($('rankNote'),'Loading worldwide scores…');
 syncScores();
 $('ranks').addEventListener('toggle',()=>{if($('ranks').open)syncScores()});
 function saveBest(){
@@ -123,10 +126,10 @@ function saveBest(){
 }
 function lose(reason,hint){
   mode='lost'; held=false; saveBest();recordRun('L'+(level+1)+' · '+reason);
-  $('reason').textContent=reason;
-  $('recap').textContent=points+' points · '+pops+'/'+totalTargets+' targets'+(pastCheckpoint()?'':' · Best '+best);
+  showLabel($('reason'),reason);
+  showLabel($('recap'),['{0}{1}',['{0} points · {1}/{2} targets',points,pops,totalTargets],pastCheckpoint()?'':[' · Best {0}',best]]);
   $('loss').hidden=false; $('cast').hidden=false; $('drop').hidden=true;
-  $('tip').textContent=hint;
+  showLabel($('tip'),hint);
   lastBonus=0;result=reason;showFinalPhoto();
 }
 function hitLamp(){
@@ -134,7 +137,7 @@ function hitLamp(){
   hitLabel={label:'−1 ♥',x:X,z:y,until:t+1,colour:'#ffc6d2'};
   bumps++; lives--;showLife();streak=0; vy=210; spin+=2;
   if(lives===0) lose('Out of hearts!','Hold to climb. Release to dive past hazards.');
-  else event('−1 LIFE   ·   '+lives+' left   ·   Combo lost');
+  else event(['−1 LIFE   ·   {0} left   ·   Combo lost',lives]);
 }
 function hitCannon(x,z){
   reactionEmoji='🥳';reactionUntil=t+1.5;
@@ -142,13 +145,13 @@ function hitCannon(x,z){
   const reward=100*streak;
   const previousScore=points;
   points+=reward; burst(x,z);
-  if(streak%3===0 && lives<3){lives++;showLife();event('♥ Heart restored!  +'+reward)}
-  else if(streak%3===0){points+=150;event('Full hearts bonus!  +'+(reward+150))}
-  else event('Combo ×'+streak+'   +'+reward+(levelHits===goal?' · Goal met!':''));
+  if(streak%3===0 && lives<3){lives++;showLife();event(['♥ Heart restored!  +{0}',reward])}
+  else if(streak%3===0){points+=150;event(['Full hearts bonus!  +{0}',reward+150])}
+  else event(['{0}{1}',['Combo ×{0}   +{1}',streak,reward],levelHits===goal?' · Goal met!':'']);
   hitLabel={label:'+'+(points-previousScore),x,z,until:t+1,colour:'#ffe49a'};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function text(s,x,y,size,col='#fff2cd',align='left'){g.fillStyle=col;g.font='bold '+size+'px system-ui';g.textAlign=align;g.fillText(s,x,y)}
+function text(s,x,y,size,col='#fff2cd',align='left'){g.fillStyle=col;g.font='bold '+size+'px system-ui';g.textAlign=align;g.fillText(tr(s),x,y,align==='center'?(y>=400&&['photo','lost'].includes(mode)?396:448):align==='right'?142:x>350?70:295)}
 function ellipse(x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,Math.PI*2);g.fill()}
 function poly(points,c){g.fillStyle=c;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
 function line(x,y,u,v,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
@@ -218,10 +221,10 @@ function startRun(){
   $('snap').disabled=false;
   runId=crypto.randomUUID();revision=0;
 
-  $('retry').textContent='Start again ▸';
-  $('again').textContent='Play again';
-mode='chase';piano.currentTime=0;startSoundtrack();$('snap').textContent='📸 Game photo';playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=0;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
-function releaseCrown(){if(mode!=='aim'||$('guide').open||$('ranks').open)return;const p=crownPos();dropX=p.x;dropY=p.z;dropVX=54*Math.cos(angle)*spin;dropVY=Math.max(20,vy*.35);mode='drop';held=false;$('drop').hidden=true;$('tip').textContent='Camera ready…'}
+  showLabel($('retry'),'Start again ▸');
+  showLabel($('again'),'Play again');
+mode='chase';piano.currentTime=0;startSoundtrack();showLabel($('snap'),'📸 Game photo');playerName=$('alias').value.trim()||'Maruay';$('album').open=$('guide').open=$('ranks').open=false; points=streak=lastBonus=0;aimTime=6;$('loss').hidden=true;t=travel=vy=angle=spin=bumps=pops=flash=notice=0;y=170;held=false;particles=[];level=0;lives=3;setupLevel();$('intro').hidden=$('again').hidden=$('cast').hidden=$('drop').hidden=true;canvas.focus()}
+function releaseCrown(){if(maruayLanguage.paused()||mode!=='aim'||$('guide').open||$('ranks').open)return;const p=crownPos();dropX=p.x;dropY=p.z;dropVX=54*Math.cos(angle)*spin;dropVY=Math.max(20,vy*.35);mode='drop';held=false;$('drop').hidden=true;showLabel($('tip'),'Camera ready…')}
 let reunionTime=0;
 function drawPair(progress, floorY=357){
   const x=80+progress*146;
@@ -239,8 +242,8 @@ function drawReunion(){
   drawPair(progress,474);
   if(progress===1)text('Happy birthday, Bint!',240,195,24,'#ffe7b5','center');
 }
-function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='reunion';reunionTime=0;held=false;$('tip').textContent=result+' Landing +'+lastBonus+' · Total '+points+(pastCheckpoint()?' points':' · Best '+best);$('snap').disabled=true;}
-function update(dt){if($('album').open||$('snap').disabled||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim','drop'].includes(mode))return;t+=dt;flash-=dt;notice-=dt;
+function finish(){const gap=dropX-headX;result=Math.abs(gap)<22?'Crowned to perfection!':Math.abs(gap)<62?'The sideways coronation':'Maruay kept the crown!';lastBonus=Math.abs(gap)<22?600:Math.abs(gap)<62?200:0;points+=lastBonus;saveBest();recordRun(lastBonus===600?'Perfect':lastBonus===200?'Sideways':'Missed');landingOffset=clamp(gap,-115,115);landingTilt=Math.abs(gap)<22?gap*.007:Math.sign(gap)*.65;mode='reunion';reunionTime=0;held=false;showLabel($('tip'),['{0} Landing +{1} · Total {2} points',result,lastBonus,points]);$('snap').disabled=true;}
+function update(dt){if(maruayLanguage.paused()||$('album').open||$('snap').disabled||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim','drop'].includes(mode))return;t+=dt;flash-=dt;notice-=dt;
 vy=clamp(vy+(held?-490:380)*(level===4?.65:1)*dt,-220,220);y=clamp(y+vy*dt,65,318);if((y===65&&vy<0)||(y===318&&vy>0))vy=0;
 spin+=(-8*angle-1.1*spin+(held?2:-2)+Math.sin(t*4)*1.7)*dt;angle=clamp(angle+spin*dt,-1,1);
 if(mode==='chase'){
@@ -266,11 +269,11 @@ if(mode==='chase'){
     }
   }
   if(travel>=routeEnd){
-    if(levelHits<goal){lose('Target missed!', 'You collected '+levelHits+' of the '+goal+' required '+stage().target+'.');return}
+    if(levelHits<goal){lose('Target missed!', ['You collected {0} of the {1} required {2}.',levelHits,goal,stage().target]);return}
     if(!isFinalStage()){advance();return}
     aimTime=6;
     clearLevel();mode='aim';$('drop').hidden=false;
-    $('tip').textContent='Drop now! Tap Drop the crown or press Enter before the 6 seconds run out.';
+    showLabel($('tip'),'Drop now! Tap Drop the crown or press Enter before the 6 seconds run out.');
     playDropChirp();
     event('STAGE OPEN · DROP THE CROWN');
   }
@@ -343,11 +346,11 @@ function drawResultCard(){background();g.fillStyle='#fff0cb';g.fillRect(28,28,42
   portrait(240,222,86,!custom&&(mode==='lost'||(mode==='photo'&&lastBonus===0))?lightFace:null);
   if(lastBonus>0 && level!==9)crown(240+landingOffset,153,landingTilt,1.8);
 }
-text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(points+' points  ·  '+pops+'/'+totalTargets+' targets  ·  Landing +'+lastBonus,240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
+text('BINT’S 33RD BIRTHDAY',240,402,16,'#744c50','center');text(result,240,439,25,'#312b31','center');text(['{0} points  ·  {1}/{2} targets  ·  Landing +{3}',points,pops,totalTargets,lastBonus],240,464,15,'#67464a','center');text(keepsakeCaption(),240,489,14,'#884b60','center');}
 function showFinalPhoto(){
 
 
-  $('snap').textContent='View portrait';
+  showLabel($('snap'),'View portrait');
   drawResultCard();
   takePhoto();
 }
@@ -380,15 +383,15 @@ if(hitLabel && t<hitLabel.until){
 for(const p of particles)ellipse(p.x,p.z,3,5,p.c,p.life*4);
 if(mode!=='intro'){g.fillStyle='#132934ed';g.fillRect(0,0,W,60);
 const remaining=Math.max(0,Math.ceil((routeEnd-travel)/speed));
-const status=mode==='chase'?(isFinalStage()?'Drop window':'Level end')+' in '+remaining+'s':mode==='aim'?'DROP NOW · '+Math.ceil(aimTime)+'s':'Crown away!';
+const status=mode==='chase'?[isFinalStage()?'Drop window in {0}s':'Level end in {0}s',remaining]:mode==='aim'?['DROP NOW · {0}s',Math.ceil(aimTime)]:'Crown away!';
 text(status,14,26,17);
 
-text(points+' pts',464,26,18,'#ffe194','right');
-text(levelHits+'/'+goal+' '+stage().target+(levelHits>=goal?' · Goal met':''),15,55,12);
-text('Chain ×'+streak,464,55,12,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(subtitle.startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
+text(['{0} pts',points],464,26,18,'#ffe194','right');
+text(['{0}/{1} {2}{3}',levelHits,goal,stage().target,levelHits>=goal?' · Goal met':''],15,54,14);
+text(['Chain ×{0}',streak],464,54,14,'#fff2cd','right');g.fillStyle='#ffffff42';g.fillRect(15,34,450,3);g.fillStyle='#ffd587';g.fillRect(15,34,450*Math.min(1,travel/routeEnd),3);if(notice>0){text(subtitle,240,490,20,'#fff3ce','center');}}if(flash>0){g.fillStyle=(String(subtitle).startsWith('−1 LIFE')?'rgba(255,52,75,':'rgba(255,246,205,')+Math.min(.35,flash*3)+')';g.fillRect(0,0,W,H)}}
 function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;
 if(mode==='reunion'){
-  if(!$('guide').open && !$('ranks').open)reunionTime+=dt;
+  if(!maruayLanguage.paused() && !$('guide').open && !$('ranks').open)reunionTime+=dt;
   if(reunionTime>=3.6){
     mode='photo';$('snap').disabled=false;$('again').hidden=$('cast').hidden=false;showFinalPhoto();
   }
@@ -441,7 +444,7 @@ for(const type of ['selectstart','contextmenu','dragstart']){
 canvas.addEventListener('touchmove',e=>{
   if(e.cancelable)e.preventDefault();
 },{passive:false});
-onkeydown=e=>{if($('album').open||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim'].includes(mode))return;if(e.code==='Space'){e.preventDefault();held=true}if(e.key==='Enter'&&mode==='aim'){e.preventDefault();releaseCrown()}};onkeyup=e=>{if(e.code==='Space')held=false};onblur=()=>held=false;
+onkeydown=e=>{if(maruayLanguage.paused()||e.target.closest('button,input,select,summary,dialog')||$('album').open||$('booth').open||$('guide').open||$('ranks').open||!['chase','aim'].includes(mode))return;if(e.code==='Space'){e.preventDefault();held=true}if(e.key==='Enter'&&mode==='aim'){e.preventDefault();releaseCrown()}};onkeyup=e=>{if(e.code==='Space')held=false};onblur=()=>held=false;
 
 function drawInvitation(){
   const wash=g.createLinearGradient(0,0,W,H);
@@ -498,7 +501,7 @@ function drawInvitation(){
     $('faceOriginal').disabled=!draft&&!saved;
     preview.tabIndex=draft?0:-1;
     preview.classList.toggle('draggable',!!draft);
-    help.textContent=draft?'Pinch or use the slider to zoom. Drag to centre your face.':'Choose a photo to make your own meme. It stays on this device.';
+    showLabel(help,draft?'Pinch or use the slider to zoom. Drag to centre your face.':'Choose a photo to make your own meme. It stays on this device.');
     paint();
   }
   function centred(image){
@@ -520,14 +523,14 @@ function drawInvitation(){
     if(!file)return;
     e.target.value='';
     const request=++revision,img=new Image(),url=URL.createObjectURL(file);
-    setBusy(true);help.textContent='Opening photo…';
+    setBusy(true);showLabel(help,'Opening photo…');
     try{
       img.src=url;await img.decode();
       if(!img.naturalWidth||!img.naturalHeight)throw Error();
       if(request===revision&&dialog.open)edit(centred(img));
     }catch{
       if(request===revision&&dialog.open){
-        setBusy(false);help.textContent='Couldn’t open this photo. Try a JPEG or PNG.';
+        setBusy(false);showLabel(help,'Couldn’t open this photo. Try a JPEG or PNG.');
       }
     }finally{URL.revokeObjectURL(url)}
   };
@@ -570,7 +573,7 @@ function drawInvitation(){
     cameo.style.backgroundImage=img?'url("'+img.src+'")':'';
     cameo.style.backgroundSize=img?'cover':'';
     loss.src=img?img.src:'sad-reaction.jpg';
-    loss.alt=img?'Your meme face':'Bint crying';
+    loss.alt=tr(img?'Your meme face':'Bint crying');
     if(mode==='photo'||mode==='lost')drawResultCard();
     dialog.close();
   }
@@ -584,7 +587,7 @@ function drawInvitation(){
       if(request===revision&&dialog.open)confirmFace(img);
     }catch{
       if(request===revision&&dialog.open){
-        setBusy(false);help.textContent='Couldn’t apply this photo. Please try another one.';
+        setBusy(false);showLabel(help,'Couldn’t apply this photo. Please try another one.');
       }
     }
   };
@@ -602,8 +605,8 @@ function homePostcard(){
     const crop=memeCrops.get(img)||[0,0,side];
     ctx.drawImage(img,...crop,crop[2],121,108,180,180);ctx.restore();
   }
-  ctx.fillStyle='#613648';ctx.textAlign='center';ctx.font='italic bold 37px Georgia';ctx.fillText('Happy 33rd, Bint!',240,420);
-  ctx.font='18px Georgia';ctx.fillText('With love (and your crown), Maruay',240,460);return sheet;
+  ctx.fillStyle='#613648';ctx.textAlign='center';ctx.font='italic bold 37px Georgia';ctx.fillText(tr('Happy 33rd, Bint!'),240,420,440);
+  ctx.font='18px Georgia';ctx.fillText(tr('With love (and your crown), Maruay'),240,460,440);return sheet;
 }
 async function takePhoto(){
   if($('booth').open||$('snap').disabled)return;
@@ -612,13 +615,13 @@ async function takePhoto(){
     const final=mode==='lost'||mode==='photo';
     if((mode==='intro'||final)&&!custom)await face.decode();
     if(final)drawResultCard();
-    $('photoTitle').textContent=final?(lastBonus?'Bint’s crowned portrait':'Bint’s crownless portrait'):'Birthday photo';
+    showLabel($('photoTitle'),final?(lastBonus?'Bint’s crowned portrait':'Bint’s crownless portrait'):'Birthday photo');
     const shot=mode==='intro'?homePostcard():canvas;
     const blob=await new Promise((resolve,reject)=>shot.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
     const photo={title:$('photoTitle').textContent, created:Date.now(), blob};
     await displayPhoto(photo);
 
-  }catch{$('tip').textContent='The photo could not be created. Tap Take a game photo to try again.'}
+  }catch{showLabel($('tip'),'The photo could not be created. Tap Take a game photo to try again.')}
   finally{$('snap').disabled=false}
 }
 async function displayPhoto(photo){
@@ -630,10 +633,10 @@ async function displayPhoto(photo){
   if(photoURL)URL.revokeObjectURL(photoURL);
   photoURL=URL.createObjectURL(photo.blob);
   photoFile=typeof File==='function'?new File([photo.blob],filename,{type:'image/png'}):null;
-  $('photoTitle').textContent=photo.title;
+  showLabel($('photoTitle'),photo.title);
   $('print').src=imageSource;
   $('download').href=photoURL;$('download').download=filename;
-  $('photoHint').textContent='';
+  showLabel($('photoHint'),'');
   if(!$('booth').open)$('booth').showModal();
 }
 $('snap').onclick=takePhoto;
@@ -644,7 +647,7 @@ let musicEnabled=true;
 try{musicEnabled=localStorage.getItem('maruay-music')!=='off'}catch{}
 piano.volume=.45;
 function showMusicState(){
-  musicButton.textContent=musicEnabled?'♫ Music on':'♫ Music off';
+  showLabel(musicButton,musicEnabled?'♫ Music on':'♫ Music off');
   musicButton.setAttribute('aria-pressed',String(musicEnabled));
 }
 let cueAudio;
@@ -668,7 +671,7 @@ function startSoundtrack(){
   if(mode==='intro'||!musicEnabled||!piano.paused)return;
   piano.play().catch(()=>{
     if(musicEnabled&&piano.paused&&!document.hidden){
-      musicButton.textContent='♫ Play music';
+      showLabel(musicButton,'♫ Play music');
       musicButton.setAttribute('aria-pressed','false');
     }
   });
@@ -690,11 +693,11 @@ $('download').onclick=async e=>{
   if(typeof window.showSaveFilePicker==='function' && photoFile){
     e.preventDefault();
     try{
-      const handle=await window.showSaveFilePicker({suggestedName:link.download,types:[{description:'PNG picture',accept:{'image/png':['.png']}}]});
+      const handle=await window.showSaveFilePicker({suggestedName:link.download,types:[{description:tr('PNG picture'),accept:{'image/png':['.png']}}]});
       const writer=await handle.createWritable();
       await writer.write(photoFile);
       await writer.close();
-      $('photoHint').textContent='File saved as '+handle.name;
+      showLabel($('photoHint'),['File saved as {0}',handle.name]);
     }catch(err){if(err.name!=='AbortError')fallbackDownload(link)}
     return;
   }
@@ -704,12 +707,12 @@ $('download').onclick=async e=>{
     catch(err){if(err.name!=='AbortError')fallbackDownload(link)}
     return;
   }
-  $('photoHint').textContent='Check Downloads for '+link.download+'.';
+  showLabel($('photoHint'),['Check Downloads for {0}.',link.download]);
 };
 function fallbackDownload(link){
   const a=document.createElement('a');
   a.href=link.href;a.download=link.download;document.body.append(a);a.click();a.remove();
-  $('photoHint').textContent='Check Downloads for '+link.download+'.';
+  showLabel($('photoHint'),['Check Downloads for {0}.',link.download]);
 }
 
 $('tapMaruay').onclick=()=>{
@@ -731,5 +734,16 @@ $('tapMaruay').onclick=()=>{
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     sprite.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate(-14deg)'},{transform:'translate(-50%,-50%) rotate(6deg)'}],{duration:650,easing:'cubic-bezier(.45,.01,.8,1)'});
   }
-  $('tapMaruay').textContent='Drop again ↻';
+  showLabel($('tapMaruay'),'Drop again ↻');
 };
+
+showLabel($('levelName'),['{0}/{1} · {2}',1,levels.length,levels[0].name]);
+
+showLife();
+window.addEventListener('maruaylanguage',()=>{
+  held=false;
+  $('loss').querySelector('img').alt=tr(custom?'Your meme face':'Bint crying');
+  if(shownRuns.length)displayBoard(shownRuns);
+  if(mode==='photo'||mode==='lost')drawResultCard();
+  else if(mode!=='gate')draw();
+});
